@@ -1,0 +1,1757 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#3b82f6">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Ortografía Exacta">
+    <title>Ortografía Exacta</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+
+    <style>
+        /* --- BASE (misma estética que Tilde Exacta) --- */
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: #f0f9ff;
+            background-image: radial-gradient(#bae6fd 1px, transparent 1px);
+            background-size: 20px 20px;
+            touch-action: manipulation;
+            overscroll-behavior: none;
+            height: 100dvh;
+            user-select: none;
+        }
+        @keyframes backgroundMove { 0% { background-position: 0 0; } 100% { background-position: 20px 20px; } }
+        body { animation: backgroundMove 8s linear infinite; }
+
+        /* --- TRANSICIONES --- */
+        .fade-content { transition: opacity 0.2s ease-out, transform 0.2s ease-out; opacity: 1; transform: scale(1); }
+        .fade-out { opacity: 0; transform: scale(0.98); }
+        .pop-in { animation: pop 0.28s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        @keyframes pop { 0% { transform: scale(0.5); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+
+        .card-ok {
+            position: relative;
+            background-color: #ecfdf5 !important;
+            border-color: #34d399 !important;
+            box-shadow: 0 10px 25px -8px rgba(16, 185, 129, 0.32) !important;
+            transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .check-badge {
+            position: fixed;
+            pointer-events: none;
+            z-index: 70;
+            width: 34px;
+            height: 34px;
+            border-radius: 9999px;
+            background: #10b981;
+            box-shadow: 0 6px 16px -4px rgba(16, 185, 129, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: badgeIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        .check-badge path {
+            stroke-dasharray: 24;
+            stroke-dashoffset: 24;
+            animation: drawCheck 0.28s 0.08s ease-out forwards;
+        }
+        @keyframes badgeIn {
+            0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
+            65%  { opacity: 1; transform: translate(-50%, -50%) scale(1.08); }
+            100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+        }
+        @keyframes drawCheck { to { stroke-dashoffset: 0; } }
+
+        .shake { animation: shake 0.45s both; }
+        @keyframes shake { 10%, 90% { transform: translateX(-4px); } 50% { transform: translateX(4px); } }
+
+        /* --- UI PALABRA Y HUECOS --- */
+        :root { --letter-scale: 1; }
+
+        #word-display, #judge-word {
+            font-size: calc(36px * var(--letter-scale));
+            line-height: 1.25;
+        }
+        @media (max-width: 420px) {
+            #word-display, #judge-word {
+                font-size: calc(30px * var(--letter-scale));
+            }
+        }
+
+        .blank-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 0.68em;
+            height: 1.05em;
+            padding: 0 0.16em;
+            margin: 0 0.05em;
+            border-radius: 0.22em;
+            vertical-align: middle;
+            border-width: 2px;
+            border-style: solid;
+            font-weight: 900;
+            transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+            line-height: 1;
+        }
+        .blank-active, .blank-pending {
+            width: 0.68em;
+            padding: 0;
+            background-color: #e2e8f0;
+            border-color: transparent;
+            box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.06);
+            color: transparent;
+        }
+        .blank-filled {
+            background-color: #ffffff;
+            border-color: #cbd5e1;
+            color: #334155;
+            cursor: pointer;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+        }
+        .blank-filled:hover { background-color: #f8fafc; }
+        .blank-ok {
+            background-color: #dcfce7 !important;
+            border-color: #22c55e !important;
+            color: #15803d !important;
+            box-shadow: none !important;
+            animation: none !important;
+        }
+        .blank-bad {
+            background-color: #fee2e2 !important;
+            border-color: #ef4444 !important;
+            color: #b91c1c !important;
+            box-shadow: none !important;
+            animation: none !important;
+        }
+        .blank-reveal {
+            background-color: #f1f5f9 !important;
+            border-color: #94a3b8 !important;
+            color: #1e293b !important;
+            box-shadow: none !important;
+            animation: none !important;
+        }
+        .blank-empty-choice {
+            font-size: 0.65em;
+            opacity: 0.7;
+        }
+
+        /* Botones de opción */
+        .opt-btn {
+            background: white;
+            border: 1.5px solid #e2e8f0;
+            border-bottom: 4px solid #cbd5e1;
+            transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+            font-size: calc(28px * var(--letter-scale));
+            min-height: calc(68px * var(--letter-scale));
+        }
+        .opt-btn.opt-compact {
+            font-size: calc(23px * var(--letter-scale));
+            min-height: calc(54px * var(--letter-scale));
+        }
+        .opt-btn:hover { background-color: #f8fafc; border-color: #94a3b8; }
+        .opt-btn:active { transform: translateY(3px) scale(0.97); border-bottom-width: 2px; }
+        .opt-btn.opt-none { font-size: calc(20px * var(--letter-scale)); color: #64748b; }
+        .opt-btn.opt-compact.opt-none { font-size: calc(17px * var(--letter-scale)); }
+        .opt-btn.opt-selected {
+            background-color: #f1f5f9;
+            border-color: #94a3b8;
+            border-bottom-color: #64748b;
+            color: #1e293b;
+        }
+        .opt-row {
+            transition: opacity 0.22s ease, transform 0.22s ease, filter 0.22s ease;
+        }
+        .opt-row-pending {
+            opacity: 0.3;
+            pointer-events: none;
+            filter: grayscale(0.35);
+            transform: scale(0.985);
+        }
+        .opt-row-done {
+            opacity: 0.35;
+            pointer-events: none;
+        }
+
+        body.upper .word-case, body.upper .opt-btn:not(.opt-none) { text-transform: uppercase; }
+
+        .playing { animation: pulse 1s infinite; }
+        @keyframes pulse {
+            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.7); }
+            70% { transform: scale(1.05); box-shadow: 0 0 0 10px rgba(59, 130, 246, 0); }
+            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
+        }
+
+        /* Ecualizador */
+        .bar { width: 9px; border-radius: 9999px; background: linear-gradient(#60a5fa, #a78bfa); height: 18px; transition: height .2s; }
+        .playing .bar { animation: eq 0.55s ease-in-out infinite alternate; }
+        .playing .bar:nth-child(2) { animation-delay: .1s } .playing .bar:nth-child(3) { animation-delay: .25s }
+        .playing .bar:nth-child(4) { animation-delay: .15s } .playing .bar:nth-child(5) { animation-delay: .3s }
+        @keyframes eq { 0% { height: 10px; } 100% { height: 56px; } }
+
+        .mode-card { transition: transform 0.2s, border-color 0.2s; }
+        .mode-card:active { transform: scale(0.98); }
+        .mode-card:disabled { opacity: .45; pointer-events: none; }
+
+        .chip { transition: all .15s; }
+        .chip.active { background:#3b82f6; color:white; border-color:#2563eb; box-shadow: 0 3px 0 #1d4ed8; }
+        .chip-list.active { background:#f97316; color:white; border-color:#ea580c; box-shadow: 0 3px 0 #c2410c; }
+        .chip:disabled { opacity: .4; pointer-events: none; }
+
+        .hl-letter { color:#ea580c; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 4px; }
+        .mini-btn:active { transform: scale(0.92); }
+        .scroll-thin::-webkit-scrollbar { width: 6px; }
+        .scroll-thin::-webkit-scrollbar-thumb { background:#bfdbfe; border-radius: 9999px; }
+    </style>
+</head>
+
+<body class="flex flex-col items-center justify-center overflow-hidden fixed inset-0 w-full">
+
+    <!-- ============ INICIO ============ -->
+    <div id="start-screen" class="relative flex flex-col items-center w-full max-w-md p-4 h-full z-50 bg-[#f0f9ff] overflow-y-auto scroll-thin">
+        <button onclick="openModal('settings-modal')" title="Configuración" class="mini-btn absolute top-4 right-4 w-10 h-10 rounded-full bg-white shadow-sm border-2 border-blue-100 flex items-center justify-center text-xl hover:bg-blue-50">⚙️</button>
+        <h1 class="text-4xl font-black text-blue-600 drop-shadow-sm mb-5 mt-4 text-center">Ortografía<br><span class="text-orange-500">Exacta</span></h1>
+
+        <div class="w-full mb-4">
+            <div class="flex items-baseline justify-between mb-2 px-1">
+                <p class="text-xs font-black text-blue-400 uppercase tracking-widest">Enfoque</p>
+                <span class="text-[11px] font-bold text-gray-400">Mantené apretado para sumar</span>
+            </div>
+            <div id="focus-chips" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <div class="w-full space-y-3">
+            <button id="fill-card" onclick="selectMode('fill')" class="mode-card w-full bg-white p-4 rounded-2xl shadow-md border-b-4 border-green-200 flex items-center gap-4 text-left hover:bg-green-50">
+                <div class="text-4xl">✍️</div>
+                <div>
+                    <h3 class="text-xl font-black text-gray-700">Completar</h3>
+                    <p class="text-sm text-gray-400 leading-tight">Elegí la letra correcta para cada hueco de la palabra.</p>
+                </div>
+            </button>
+            <button id="judge-card" onclick="selectMode('judge')" class="mode-card w-full bg-white p-4 rounded-2xl shadow-md border-b-4 border-cyan-200 flex items-center gap-4 text-left hover:bg-cyan-50">
+                <div class="text-4xl">⚖️</div>
+                <div>
+                    <h3 class="text-xl font-black text-gray-700">Correcto / Incorrecto</h3>
+                    <p class="text-sm text-gray-400 leading-tight">Ves la palabra completa y decidís si está bien escrita.</p>
+                </div>
+            </button>
+            <button id="review-card" onclick="selectMode('review')" class="mode-card w-full bg-white p-4 rounded-2xl shadow-md border-b-4 border-purple-200 flex items-center gap-4 text-left hover:bg-purple-50">
+                <div class="text-4xl">🔁</div>
+                <div>
+                    <h3 class="text-xl font-black text-gray-700">Repaso</h3>
+                    <p id="review-desc" class="text-sm text-gray-400 leading-tight">Tus errores guardados.</p>
+                </div>
+            </button>
+        </div>
+
+        <div id="lists-section" class="hidden w-full mt-4">
+            <div class="flex items-baseline justify-between mb-2 px-1">
+                <p class="text-xs font-black text-orange-400 uppercase tracking-widest">Listas</p>
+                <span class="text-[11px] font-bold text-gray-400">Sin elegir = todas</span>
+            </div>
+            <div id="list-chips" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <div class="w-full flex gap-2 mt-4">
+            <button onclick="openWordsModal()" class="flex-1 bg-white rounded-xl shadow-sm border-2 border-orange-100 py-2 font-black text-orange-500 hover:bg-orange-50 text-sm">📝 Listas</button>
+            <button onclick="openModal('rules-modal')" class="flex-1 bg-white rounded-xl shadow-sm border-2 border-blue-100 py-2 font-black text-blue-500 hover:bg-blue-50 text-sm">📖 Reglas</button>
+        </div>
+        <p id="bank-info" class="text-xs font-bold text-gray-400 mt-3 mb-4 text-center"></p>
+    </div>
+
+    <!-- ============ JUEGO ============ -->
+    <div id="game-screen" class="hidden flex-col w-full max-w-lg h-full relative">
+        <div class="w-full p-4 pb-0 shrink-0 z-10 flex flex-col items-center">
+            <div class="bg-white px-3 py-2.5 rounded-xl shadow-md border-2 border-blue-50 relative overflow-hidden flex flex-col w-full transition-all">
+                <div class="absolute top-0 left-0 w-full h-1 bg-gray-100"><div id="level-indicator" class="h-full bg-yellow-400 transition-all duration-500" style="width: 100%"></div></div>
+                <div class="flex justify-between items-center w-full">
+                    <div class="flex items-center gap-2 pl-0.5">
+                        <button onclick="resetToMenu()" title="Menú" class="mini-btn text-xl">🏠</button>
+                        <span id="streak-display" title="Ciclos completados" class="text-sm font-black text-orange-500"></span>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <button onclick="changeLetterScale(-0.1)" title="Achicar letra" class="mini-btn w-8 h-8 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-600 font-black text-sm border border-blue-100">A−</button>
+                        <button onclick="changeLetterScale(0.1)" title="Agrandar letra" class="mini-btn w-8 h-8 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-600 font-black text-base border border-blue-100">A+</button>
+                        <button id="layout-toggle-btn" onclick="toggleButtonsLayout()" title="Cambiar disposición de botones" class="mini-btn w-8 h-8 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-600 font-black text-sm border border-blue-100 flex items-center justify-center"></button>
+                        <button id="speed-toggle-btn" onclick="cycleStepSpeed()" title="Velocidad de paso entre palabras" class="mini-btn px-2 h-8 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-600 font-black text-xs border border-blue-100 flex items-center justify-center">⚡1×</button>
+                        <button id="round-size-btn" onclick="cycleRoundSize()" title="Palabras por turno" class="mini-btn w-8 h-8 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-600 font-black text-xs border border-blue-100 flex items-center justify-center tabular-nums">15</button>
+                    </div>
+                </div>
+                <div class="w-full flex items-center gap-2 mt-2 pt-1.5 border-t border-blue-50">
+                    <span id="level-label" class="text-[11px] font-bold text-blue-400 shrink-0">Completar</span>
+                    <div class="flex-1 bg-gray-200 rounded-full h-2.5 overflow-hidden"><div id="progress-bar" class="bg-blue-500 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div></div>
+                    <span id="progress-text" class="text-[11px] font-bold text-gray-400 shrink-0 tabular-nums">1/15</span>
+                </div>
+            </div>
+        </div>
+
+        <div id="level-content" class="fade-content flex-1 flex flex-col items-center justify-center w-full px-4 gap-4 sm:gap-5 overflow-y-auto">
+            <!-- Audio / Ecualizador -->
+            <div class="flex flex-col items-center gap-2 shrink-0">
+                <div class="relative group">
+                    <div class="absolute -inset-1 bg-gradient-to-r from-blue-400 to-purple-400 rounded-full blur opacity-25 group-hover:opacity-50 transition duration-1000"></div>
+                    <button onclick="playCurrentWord()" id="audio-btn" class="relative w-32 h-32 sm:w-40 sm:h-40 bg-white rounded-3xl shadow-lg flex flex-col items-center justify-center gap-2 border-4 border-blue-100 active:scale-95 transition-transform cursor-pointer">
+                        <div id="wave" class="flex items-center gap-1.5 h-14">
+                            <span class="bar"></span><span class="bar" style="height:30px"></span><span class="bar" style="height:44px"></span><span class="bar" style="height:30px"></span><span class="bar"></span>
+                        </div>
+                        <span id="card-label" class="text-xs font-black text-blue-400 uppercase tracking-widest">Escuchá</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tarjeta de Palabra -->
+            <div class="w-full flex flex-col items-center gap-2 shrink-0">
+                <div id="word-card" class="bg-white px-5 py-4 sm:px-7 sm:py-5 rounded-2xl shadow-md border-2 border-blue-100 text-center w-full max-w-md min-h-[76px] flex items-center justify-center flex-wrap">
+                    <div id="word-display" class="word-case font-black text-gray-700 tracking-wide flex items-center justify-center flex-wrap leading-tight"></div>
+                </div>
+                <div id="judge-word-box" class="hidden bg-white px-7 py-4 rounded-2xl shadow-md border-2 border-blue-100 text-center w-full max-w-md">
+                    <span id="judge-word" class="word-case font-black text-gray-700 tracking-wide"></span>
+                </div>
+                <div class="flex items-center justify-center gap-2 h-6">
+                    <span id="blank-counter" class="hidden text-xs font-black text-blue-400 bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-100"></span>
+                    <div id="feedback-msg" class="text-base sm:text-lg font-bold text-center text-transparent transition-all duration-300">·</div>
+                </div>
+            </div>
+
+            <!-- Opciones (Modo Completar / Repaso) -->
+            <div id="options-wrapper" class="w-full max-w-md shrink-0">
+                <div id="options-container" class="w-full grid gap-3"></div>
+            </div>
+
+            <!-- Acciones (Modo Correcto / Incorrecto) -->
+            <div id="judge-actions" class="hidden w-full max-w-md grid grid-cols-2 gap-3 shrink-0">
+                <button onclick="answerJudge(true)" class="mini-btn bg-green-500 hover:bg-green-600 text-white text-xl font-black py-4 px-4 rounded-2xl shadow-[0_5px_0_rgb(21,128,61)] active:shadow-none active:translate-y-[5px] transition-all">✅ Correcto</button>
+                <button onclick="answerJudge(false)" class="mini-btn bg-red-500 hover:bg-red-600 text-white text-xl font-black py-4 px-4 rounded-2xl shadow-[0_5px_0_rgb(185,28,28)] active:shadow-none active:translate-y-[5px] transition-all">❌ Incorrecto</button>
+            </div>
+        </div>
+        <div class="h-4 w-full shrink-0"></div>
+    </div>
+
+    <!-- ============ FINAL ============ -->
+    <div id="end-screen" class="hidden flex-col items-center w-full max-w-md p-6 text-center space-y-5 pop-in h-full bg-[#f0f9ff] z-50 fixed inset-0 mx-auto overflow-y-auto scroll-thin">
+        <div class="text-7xl animate-bounce mt-4">🏆</div>
+        <h2 class="text-4xl font-black text-blue-600">¡Ronda Completada!</h2>
+        <div class="bg-white p-5 rounded-2xl shadow-md w-full max-w-xs flex justify-center">
+            <div><p class="text-gray-500 font-bold uppercase text-xs">Aciertos</p><p id="final-ok" class="text-5xl font-black text-green-500">0</p></div>
+        </div>
+        <div id="missed-box" class="hidden w-full bg-white rounded-2xl shadow-md p-4 text-left">
+            <p class="text-xs font-black text-red-400 uppercase tracking-widest mb-2">Para repasar</p>
+            <div id="missed-list" class="space-y-2"></div>
+        </div>
+        <div class="w-full max-w-xs space-y-3 pb-6">
+            <button onclick="replayGame()" class="bg-green-500 hover:bg-green-600 text-white text-2xl font-bold py-4 px-6 rounded-2xl shadow-[0_6px_0_rgb(21,128,61)] active:shadow-none active:translate-y-[6px] transition-all w-full">🔄 Jugar Otra Vez</button>
+            <button id="end-review-btn" onclick="selectMode('review')" class="bg-purple-500 hover:bg-purple-600 text-white text-xl font-bold py-3 px-6 rounded-2xl shadow-[0_6px_0_rgb(126,34,206)] active:shadow-none active:translate-y-[6px] transition-all w-full">🔁 Repasar errores</button>
+            <button onclick="resetToMenu()" class="bg-blue-500 hover:bg-blue-600 text-white text-xl font-bold py-3 px-6 rounded-2xl shadow-[0_6px_0_rgb(37,99,235)] active:shadow-none active:translate-y-[6px] transition-all w-full">🏠 Menú Principal</button>
+        </div>
+    </div>
+
+    <!-- ============ MIS LISTAS ============ -->
+    <div id="words-modal" class="hidden absolute inset-0 z-[60] bg-black/40 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this)closeModal('words-modal')">
+        <div class="bg-white p-5 rounded-3xl shadow-2xl max-w-md w-full border-4 border-orange-200 pop-in max-h-[90dvh] flex flex-col">
+            <div class="flex items-center justify-between mb-2">
+                <h2 class="text-2xl font-black text-orange-500">📝 Mis listas</h2>
+                <label class="cursor-pointer text-xs font-black bg-blue-50 hover:bg-blue-100 text-blue-600 px-3 py-1.5 rounded-lg border border-blue-100">
+                    📂 Importar .txt
+                    <input id="import-txt" type="file" accept=".txt" class="hidden" onchange="importTxtFile(event)">
+                </label>
+            </div>
+            <div id="modal-list-tabs" class="flex flex-wrap gap-1.5 mb-2.5"></div>
+            <div class="flex items-center gap-2 mb-2">
+                <input id="list-name-input" type="text" maxlength="32" placeholder="Nombre de la lista" class="flex-1 border-2 border-orange-100 rounded-xl px-3 py-1.5 font-black text-gray-700 text-sm focus:outline-none focus:border-orange-400">
+                <button id="delete-list-btn" onclick="deleteCurrentDraftList()" title="Eliminar esta lista" class="mini-btn px-2.5 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-500 font-black text-sm border border-red-100">🗑️</button>
+            </div>
+            <p class="text-xs font-bold text-gray-400 mb-2">Pegá o escribí palabras (una por línea o separadas por espacios). Los huecos se detectan solos, o podés marcarlos con corchetes (ej. <code class="text-orange-500">[]a[y]er</code>).</p>
+            <textarea id="words-textarea" rows="8" spellcheck="false" class="w-full border-2 border-blue-100 rounded-xl p-3 font-bold text-gray-700 text-sm focus:outline-none focus:border-blue-400 scroll-thin resize-none"></textarea>
+            <p id="words-preview-info" class="text-xs font-bold text-blue-500 mt-2 mb-3"></p>
+            <div class="flex gap-2">
+                <button onclick="restoreDefaultWords()" class="bg-gray-100 hover:bg-gray-200 text-gray-600 font-black py-2 px-3 rounded-xl text-xs">Restaurar</button>
+                <button onclick="closeModal('words-modal')" class="flex-1 bg-blue-50 hover:bg-blue-100 text-blue-600 font-black py-2 rounded-xl">Cancelar</button>
+                <button onclick="saveCustomWords()" class="flex-1 bg-orange-400 hover:bg-orange-500 text-white font-black py-2 rounded-xl shadow-[0_4px_0_rgb(234,88,12)] active:shadow-none active:translate-y-[4px]">Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ AJUSTES ============ -->
+    <div id="settings-modal" class="hidden absolute inset-0 z-[60] bg-black/40 backdrop-blur-sm flex items-center justify-center p-5" onclick="if(event.target===this)closeModal('settings-modal')">
+        <div class="bg-white p-6 rounded-3xl shadow-2xl max-w-sm w-full border-4 border-blue-200 pop-in">
+            <h2 class="text-2xl font-black text-blue-600 mb-4">⚙️ Ajustes</h2>
+            <label class="block text-xs font-black text-gray-400 uppercase tracking-widest mb-1">Voz</label>
+            <select id="voice-select" class="w-full border-2 border-blue-100 rounded-xl p-2 font-bold text-gray-700 mb-1"></select>
+            <p id="voice-warn" class="text-xs font-bold text-red-400 mb-3"></p>
+            <label class="block text-xs font-black text-gray-400 uppercase tracking-widest mb-1">Velocidad: <span id="rate-val"></span></label>
+            <input id="rate-range" type="range" min="0.5" max="1.2" step="0.05" class="w-full mb-4">
+            <label class="block text-xs font-black text-gray-400 uppercase tracking-widest mb-1">Tamaño de letra: <span id="scale-val"></span></label>
+            <input id="scale-range" type="range" min="0.7" max="1.5" step="0.05" class="w-full mb-4">
+            <label class="block text-xs font-black text-gray-400 uppercase tracking-widest mb-1">Palabra correcta: <span id="okhold-val"></span></label>
+            <input id="okhold-range" type="range" min="0.4" max="5" step="0.2" class="w-full mb-4">
+            <label class="block text-xs font-black text-gray-400 uppercase tracking-widest mb-1">Palabra incorrecta: <span id="errhold-val"></span></label>
+            <input id="errhold-range" type="range" min="1" max="10" step="0.5" class="w-full mb-4">
+            <label class="block text-xs font-black text-gray-400 uppercase tracking-widest mb-1">Disposición de opciones</label>
+            <select id="options-layout-select" class="w-full border-2 border-blue-100 rounded-xl p-2 font-bold text-gray-700 mb-4">
+                <option value="all-row">Todas a la vez (lado a lado)</option>
+                <option value="one-row">De a un hueco · lado a lado (||)</option>
+                <option value="one-col">De a un hueco · apiladas (=)</option>
+            </select>
+            <div class="space-y-2 mb-5">
+                <label class="flex items-center justify-between font-bold text-gray-600"><span>MAYÚSCULAS</span><input id="opt-upper" type="checkbox" class="w-5 h-5"></label>
+                <label class="flex items-center justify-between font-bold text-gray-600"><span>Efectos de sonido</span><input id="opt-sfx" type="checkbox" class="w-5 h-5"></label>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="speak('escenario, distribución, necesidad, proyecto')" class="flex-1 bg-blue-100 text-blue-600 font-black py-2 rounded-xl">🔊 Probar</button>
+                <button onclick="closeModal('settings-modal')" class="flex-1 bg-blue-500 text-white font-black py-2 rounded-xl shadow-[0_4px_0_rgb(37,99,235)] active:shadow-none active:translate-y-[4px]">Listo</button>
+            </div>
+            <button onclick="clearProgress()" class="w-full text-xs font-bold text-gray-400 mt-4 hover:text-red-400">Borrar progreso y errores guardados</button>
+        </div>
+    </div>
+
+    <!-- ============ REGLAS ============ -->
+    <div id="rules-modal" class="hidden absolute inset-0 z-[60] bg-black/40 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this)closeModal('rules-modal')">
+        <div class="bg-white p-5 rounded-3xl shadow-2xl max-w-md w-full border-4 border-orange-200 pop-in max-h-[90dvh] overflow-y-auto scroll-thin text-left">
+            <h2 class="text-2xl font-black text-orange-500 mb-3">📖 Reglas clave</h2>
+            <div class="space-y-3 text-gray-600 font-bold text-sm leading-snug">
+                <div class="bg-blue-50 rounded-xl p-3"><p class="text-blue-600 font-black">B / V</p>
+                    <p><b>B</b> después de <b>m</b> (combina, reembolsa), en terminaciones <b>-bilidad</b>, <b>-bundo</b> y verbos en <b>-bir</b> (salvo hervir, servir, vivir).</p>
+                    <p class="text-gray-500 mt-1"><b>V</b> después de <b>n</b> y <b>d</b> (convento, adversario), y en adjetivos en <b>-ivo/a</b> (ostensivo, cooperativo).</p></div>
+                <div class="bg-orange-50 rounded-xl p-3"><p class="text-orange-600 font-black">C / S / SC (ante e, i)</p>
+                    <p><b>-ción</b> si hay afín en <i>-to/-tor/-do/-dor</i> (distribución, asociación); <b>-sión</b> si hay afín en <i>-so/-sor/-sivo/-sible</i> (visión, comprensión, discusión).</p>
+                    <p class="text-gray-500 mt-1"><b>SC</b> aparece en voces cultas: escenario, ascético, prescinde, disciplina.</p></div>
+                <div class="bg-green-50 rounded-xl p-3"><p class="text-green-600 font-black">S / Z (ante a, o, u)</p>
+                    <p>Verbos terminados en <b>-izar</b> (garantizan, deslizar) y aumentativos <b>-azo/a</b> van con <b>Z</b>. Verbos derivados de raíces con <b>s</b> (revisar, procesar) van con <b>S</b>.</p></div>
+                <div class="bg-purple-50 rounded-xl p-3"><p class="text-purple-600 font-black">G / J (ante e, i)</p>
+                    <p><b>G</b> en prefijos/raíces <i>geo-, legi-, gest-</i>, palabras en <b>-gia/-gio</b> (estrategia) y verbos en <b>-ger/-gir</b> (surgir → surge; salvo tejer y crujir).</p></div>
+                <div class="bg-yellow-50 rounded-xl p-3"><p class="text-yellow-600 font-black">Y / LL</p>
+                    <p><b>Y</b> en prefijos <i>ad-, dis-, sub-</i> y en la sílaba <b>yec</b> (proyecto, inyección). <b>LL</b> en terminaciones <b>-illo/a</b> y <b>-alle/-elle/-ello</b>.</p></div>
+                <div class="bg-gray-50 rounded-xl p-3"><p class="text-gray-700 font-black">H / sin H</p>
+                    <p>Llevan <b>H</b> las palabras que empiezan por <b>hie-, hue-, hui-, hum-</b> y los prefijos <i>hiper-, hipo-, hidro-, hemi-</i>. ¡Ojo con <b>ayer</b> (sin h)!</p></div>
+                <div class="bg-cyan-50 rounded-xl p-3"><p class="text-cyan-700 font-black">X / CC (ante e, i)</p>
+                    <p><b>-cción</b> si hay palabra de la misma familia con <b>-ct-</b> (acción → acto, traducción → traductor). <b>-xión</b> si deriva de <b>-xo/-jo</b> (conexión → conexo, reflexión → reflejo).</p></div>
+            </div>
+            <button onclick="closeModal('rules-modal')" class="w-full mt-4 bg-orange-400 text-white font-black py-2 rounded-xl shadow-[0_4px_0_rgb(234,88,12)] active:shadow-none active:translate-y-[4px]">Entendido</button>
+        </div>
+    </div>
+
+    <script>
+        // =====================================================================
+        //  LISTA INICIAL (de Vocabulario.txt + ejemplos base)
+        // =====================================================================
+        const DEFAULT_WORDS = `
+reserva eleva convento ascético agitado frágil surge ceguera balbuceo prescinde
+conmover aprovechar reservado vago esencialmente disciplinas visión relieve
+necesarios distribución deslizamientos específica asociación zona ostensivo
+comprensión reducir consiste vacío presunción procesar merece combina posibilitan
+garantizan cruzar cooperativo reembolsa discusión alcanzan inconsistentes estrategia
+adversario revisiones provocaría rechaza insuficiente revisa observable precedente
+enciclopédica tradicional procesamiento ayer
+proyecto amanecer escenario necesidad
+`.trim().split(/\s+/);
+
+        const STORE_KEY = 'ortografiaExacta_v1';
+        const WORDS_PER_LEVEL = 15;
+        const ROUND_SIZES = [15, 20, 25, 30, 40];
+
+        const GROUPS = {
+            mix: { label: '⭐ Mixto' },
+            bv:  { label: 'b / v' },
+            cs:  { label: 'c / s / sc' },
+            sz:  { label: 's / z' },
+            gj:  { label: 'g / j' },
+            yll: { label: 'y / ll' },
+            xcc: { label: 'x / cc' },
+            h:   { label: 'h / sin h' },
+        };
+
+        const VOWELS_EI = new Set([...'eéií']);
+        const VOWELS_AOU = new Set([...'aáoóuú']);
+        const VOWELS_ALL = new Set([...'aáeéiíoóuúü']);
+
+        // =====================================================================
+        //  ANALIZADOR ORTOGRÁFICO AUTOMÁTICO (ANTI-PISTA)
+        //  Soporta modo automático inteligente y modo manual opcional con [corchetes]
+        //  Ej: "ne[c]esario", "a[b]ra[z]o", "[]ayer"
+        // =====================================================================
+        function isConfusableSBeforeAOU(w, i) {
+            const rest = w.slice(i);
+            return /^s(a|o|as|os|an|ar|ando|ad[oa]s?|amientos?)$/.test(rest);
+        }
+
+        function classifyManualToken(tok, nextChar) {
+            if (tok === 'h' || tok === '') return { group: 'h', options: ['h', ''] };
+            if (tok === 'cc' || tok === 'x') return { group: 'xcc', options: ['x', 'cc'] };
+            if (tok === 'sc') return { group: 'cs', options: ['c', 's', 'sc'] };
+            if ((tok === 'c' || tok === 's') && VOWELS_EI.has(nextChar)) return { group: 'cs', options: ['c', 's', 'sc'] };
+            if (tok === 's' || tok === 'z') return { group: 'sz', options: ['s', 'z'] };
+            if (tok === 'b' || tok === 'v') return { group: 'bv', options: ['b', 'v'] };
+            if (tok === 'g' || tok === 'j') return { group: 'gj', options: ['g', 'j'] };
+            if (tok === 'y' || tok === 'll') return { group: 'yll', options: ['y', 'll'] };
+            return null;
+        }
+
+        function analyzeWord(raw) {
+            const cleaned = raw.trim().toLowerCase().normalize('NFC');
+            if (!cleaned) return null;
+
+            if (cleaned.includes('[')) {
+                const slots = [];
+                let w = '';
+                const rx = /\[([a-záéíóúüñ]*)\]/g;
+                let last = 0, m;
+                while ((m = rx.exec(cleaned)) !== null) {
+                    w += cleaned.slice(last, m.index);
+                    const start = w.length;
+                    const tok = m[1];
+                    w += tok;
+                    const end = w.length;
+                    slots.push({ start, end, answer: tok });
+                    last = rx.lastIndex;
+                }
+                w += cleaned.slice(last);
+                if (!w || w.length < 2 || !/^[a-záéíóúüñ]+$/.test(w)) return null;
+                const finalSlots = [];
+                for (const s of slots) {
+                    const meta = classifyManualToken(s.answer, w[s.end] || '');
+                    if (!meta) continue;
+                    finalSlots.push({ start: s.start, end: s.end, answer: s.answer, group: meta.group, options: meta.options });
+                }
+                if (!finalSlots.length) return null;
+                return {
+                    w,
+                    raw: cleaned,
+                    slots: finalSlots,
+                    initialHSlot: null,
+                    hasRealH: finalSlots.some(s => s.group === 'h' && s.answer === 'h'),
+                    groups: new Set(finalSlots.map(s => s.group)),
+                };
+            }
+
+            const w = cleaned;
+            if (w.length < 2 || !/^[a-záéíóúüñ]+$/.test(w)) return null;
+
+            const slots = [];
+            let i = 0;
+
+            // 1. H inicial real (h + vocal)
+            let hasRealH = false;
+            if (w[0] === 'h' && VOWELS_ALL.has(w[1])) {
+                slots.push({ start: 0, end: 1, answer: 'h', group: 'h', options: ['h', ''] });
+                hasRealH = true;
+                i = 1;
+            }
+
+            while (i < w.length) {
+                const c = w[i];
+                const next = w[i + 1] || '';
+                const next2 = w[i + 2] || '';
+                const prev = i > 0 ? w[i - 1] : '';
+
+                // H intercalada (no "ch")
+                if (c === 'h' && prev !== 'c') {
+                    slots.push({ start: i, end: i + 1, answer: 'h', group: 'h', options: ['h', ''] });
+                    hasRealH = true;
+                    i++;
+                    continue;
+                }
+
+                // CC ante e/i -> x / cc (antes de evaluar C simple)
+                if (c === 'c' && next === 'c' && VOWELS_EI.has(next2)) {
+                    slots.push({ start: i, end: i + 2, answer: 'cc', group: 'xcc', options: ['x', 'cc'] });
+                    i += 2;
+                    continue;
+                }
+
+                // X ante e/i (en interior de palabra) -> x / cc
+                if (c === 'x' && i > 0 && VOWELS_EI.has(next)) {
+                    slots.push({ start: i, end: i + 1, answer: 'x', group: 'xcc', options: ['x', 'cc'] });
+                    i++;
+                    continue;
+                }
+
+                // SC ante e/i -> siempre c / s / sc
+                if (c === 's' && next === 'c' && VOWELS_EI.has(next2)) {
+                    slots.push({ start: i, end: i + 2, answer: 'sc', group: 'cs', options: ['c', 's', 'sc'] });
+                    i += 2;
+                    continue;
+                }
+
+                // C ante e/i -> siempre c / s / sc
+                if (c === 'c' && VOWELS_EI.has(next)) {
+                    slots.push({ start: i, end: i + 1, answer: 'c', group: 'cs', options: ['c', 's', 'sc'] });
+                    i++;
+                    continue;
+                }
+
+                // S ante e/i -> siempre c / s / sc
+                if (c === 's' && VOWELS_EI.has(next)) {
+                    slots.push({ start: i, end: i + 1, answer: 's', group: 'cs', options: ['c', 's', 'sc'] });
+                    i++;
+                    continue;
+                }
+
+                // Z ante a/o/u o final -> s / z
+                if (c === 'z' && (VOWELS_AOU.has(next) || i === w.length - 1)) {
+                    slots.push({ start: i, end: i + 1, answer: 'z', group: 'sz', options: ['s', 'z'] });
+                    i++;
+                    continue;
+                }
+
+                // S ante a/o/u solo en terminaciones realmente confundibles con Z
+                if (c === 's' && VOWELS_AOU.has(next) && isConfusableSBeforeAOU(w, i)) {
+                    slots.push({ start: i, end: i + 1, answer: 's', group: 'sz', options: ['s', 'z'] });
+                    i++;
+                    continue;
+                }
+
+                // B / V ante vocal (evita bl/br/bs donde v no existe)
+                if ((c === 'b' || c === 'v') && VOWELS_ALL.has(next)) {
+                    slots.push({ start: i, end: i + 1, answer: c, group: 'bv', options: ['b', 'v'] });
+                    i++;
+                    continue;
+                }
+
+                // G / J ante e/i (gu+e/i queda fuera porque next es 'u')
+                if ((c === 'g' || c === 'j') && VOWELS_EI.has(next)) {
+                    slots.push({ start: i, end: i + 1, answer: c, group: 'gj', options: ['g', 'j'] });
+                    i++;
+                    continue;
+                }
+
+                // LL -> y / ll
+                if (c === 'l' && next === 'l') {
+                    slots.push({ start: i, end: i + 2, answer: 'll', group: 'yll', options: ['y', 'll'] });
+                    i += 2;
+                    continue;
+                }
+
+                // Y ante vocal -> y / ll
+                if (c === 'y' && VOWELS_ALL.has(next)) {
+                    slots.push({ start: i, end: i + 1, answer: 'y', group: 'yll', options: ['y', 'll'] });
+                    i++;
+                    continue;
+                }
+
+                i++;
+            }
+
+            // Sin H nunca se adivina automáticamente: solo se marca a mano con []palabra
+            const groups = new Set(slots.map(s => s.group));
+            if (slots.length === 0) return null;
+
+            return {
+                w,
+                raw: w,
+                slots,
+                hasRealH,
+                groups,
+            };
+        }
+
+        // Selecciona los huecos activos para una palabra según el enfoque elegido
+        function getActiveSlots(A, focusList) {
+            if (focusList.includes('mix')) return [...A.slots].sort((a, b) => a.start - b.start);
+            const want = new Set(focusList);
+            return A.slots.filter(s => want.has(s.group)).sort((a, b) => a.start - b.start);
+        }
+
+        // Genera una versión mal escrita para el modo Correcto / Incorrecto
+        function corruptWord(A, activeSlots) {
+            if (!activeSlots.length) return null;
+            const slot = activeSlots[Math.floor(Math.random() * activeSlots.length)];
+            const wrongOpts = slot.options.filter(o => o !== slot.answer);
+            if (!wrongOpts.length) return null;
+            const wrong = wrongOpts[Math.floor(Math.random() * wrongOpts.length)];
+            return A.w.slice(0, slot.start) + wrong + A.w.slice(slot.end);
+        }
+
+        // =====================================================================
+        //  PERSISTENCIA Y BANCO
+        // =====================================================================
+        function makeDefaultLists() {
+            return [{ id: 'general', name: 'General', words: [...DEFAULT_WORDS] }];
+        }
+
+        function loadStore() {
+            const def = {
+                lists: makeDefaultLists(),
+                errors: {},
+                stats: { ok: 0, total: 0, best: 0, cycles: 0 },
+                settings: { voice: '', rate: 0.85, scale: 1, okHoldSec: 0.8, errorHoldSec: 2.5, optionsLayout: 'all-row', upper: false, sfx: true, stackButtons: false, stepSpeed: 1, wordsPerTurn: 15 }
+            };
+            try {
+                const s = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
+                let lists = def.lists;
+                if (Array.isArray(s.lists) && s.lists.length) {
+                    lists = s.lists
+                        .filter(l => l && typeof l.name === 'string' && Array.isArray(l.words))
+                        .map((l, idx) => ({ id: l.id || ('list_' + idx), name: l.name.trim() || `Lista ${idx + 1}`, words: l.words }));
+                    if (!lists.length) lists = def.lists;
+                } else if (Array.isArray(s.words) && s.words.length) {
+                    lists = [{ id: 'general', name: 'General', words: s.words }];
+                }
+                return {
+                    lists,
+                    errors: s.errors || {},
+                    stats: Object.assign(def.stats, s.stats || {}),
+                    settings: Object.assign(def.settings, s.settings || {})
+                };
+            } catch (e) { return def; }
+        }
+        const store = loadStore();
+        function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {} }
+
+        let ALL = [];
+        let BY_WORD = new Map();
+        let BANK_BY_LIST = new Map();
+        function rebuildBank() {
+            const globalSeen = new Set();
+            ALL = [];
+            BANK_BY_LIST = new Map();
+            for (const lst of store.lists) {
+                const listArr = [];
+                const listSeen = new Set();
+                for (const raw of lst.words) {
+                    const A = analyzeWord(raw);
+                    if (!A || listSeen.has(A.w)) continue;
+                    listSeen.add(A.w);
+                    listArr.push(A);
+                    if (!globalSeen.has(A.w)) {
+                        globalSeen.add(A.w);
+                        ALL.push(A);
+                    }
+                }
+                BANK_BY_LIST.set(lst.id, listArr);
+            }
+            BY_WORD = new Map(ALL.map(a => [a.w, a]));
+        }
+        rebuildBank();
+
+        // =====================================================================
+        //  ESTADO
+        // =====================================================================
+        let state = {
+            mode: 'fill', focus: ['mix'], selectedLists: [], levelWords: [], wordIdx: 0, cur: null,
+            activeSlots: [], answers: [], activeIdx: 0,
+            streak: 0, locked: false, resolved: false, autoTimer: null, revealTimer: null,
+            judgeIsCorrect: true, judgeShown: '',
+            usedWords: new Set(), session: { ok: 0, missed: [] }
+        };
+
+        const $ = id => document.getElementById(id);
+        const ui = {
+            start: $('start-screen'), game: $('game-screen'), end: $('end-screen'),
+            levelContent: $('level-content'), streak: $('streak-display'), lvlLabel: $('level-label'),
+            progress: $('progress-bar'), progText: $('progress-text'),
+            wordCard: $('word-card'), wordDisplay: $('word-display'),
+            optionsWrapper: $('options-wrapper'), optionsContainer: $('options-container'),
+            blankCounter: $('blank-counter'), feedback: $('feedback-msg'),
+            audioBtn: $('audio-btn'), cardLabel: $('card-label'),
+            judgeBox: $('judge-word-box'), judgeWord: $('judge-word'), judgeActions: $('judge-actions')
+        };
+
+        function shuffle(arr) {
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        // =====================================================================
+        //  MENÚ DE INICIO
+        // =====================================================================
+        function getActiveBank() {
+            const validIds = state.selectedLists.filter(id => BANK_BY_LIST.has(id));
+            if (!validIds.length) return ALL;
+            const seen = new Set();
+            const res = [];
+            for (const id of validIds) {
+                for (const A of (BANK_BY_LIST.get(id) || [])) {
+                    if (!seen.has(A.w)) { seen.add(A.w); res.push(A); }
+                }
+            }
+            return res;
+        }
+
+        function getPoolForFocus(focusList) {
+            const bank = getActiveBank();
+            if (focusList.includes('mix')) return bank;
+            return bank.filter(A => focusList.some(g => A.groups.has(g)));
+        }
+
+        function toggleFocusMulti(k) {
+            if (k === 'mix') { state.focus = ['mix']; }
+            else {
+                let list = state.focus.filter(x => x !== 'mix');
+                if (list.includes(k)) list = list.filter(x => x !== k);
+                else list.push(k);
+                state.focus = list.length ? list : ['mix'];
+            }
+            playPopSound();
+            if (navigator.vibrate) navigator.vibrate(25);
+            renderStart();
+        }
+
+        function toggleListMulti(id) {
+            let list = [...state.selectedLists];
+            if (list.includes(id)) list = list.filter(x => x !== id);
+            else list.push(id);
+            state.selectedLists = list;
+            playPopSound();
+            if (navigator.vibrate) navigator.vibrate(25);
+            renderStart();
+        }
+
+        function renderStart() {
+            state.selectedLists = state.selectedLists.filter(id => BANK_BY_LIST.has(id));
+            const activeBank = getActiveBank();
+
+            const chips = $('focus-chips');
+            chips.innerHTML = '';
+            for (const [k, f] of Object.entries(GROUPS)) {
+                const count = k === 'mix' ? activeBank.length : activeBank.filter(A => A.groups.has(k)).length;
+                const b = document.createElement('button');
+                const isActive = state.focus.includes(k);
+                b.disabled = count === 0;
+                b.className = `chip px-3 py-1.5 rounded-full bg-white border-2 border-blue-100 font-black text-sm text-gray-600 shadow-sm ${isActive ? 'active' : ''}`;
+                b.innerHTML = `${f.label} <span class="opacity-60 text-xs">${count}</span>`;
+                let holdTimer = null, didHold = false;
+                const cancelHold = () => { if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; } };
+                b.addEventListener('pointerdown', e => {
+                    if (e.button && e.button !== 0) return;
+                    didHold = false;
+                    holdTimer = setTimeout(() => { didHold = true; holdTimer = null; toggleFocusMulti(k); }, 380);
+                });
+                b.addEventListener('pointerup', cancelHold);
+                b.addEventListener('pointerleave', cancelHold);
+                b.addEventListener('pointercancel', cancelHold);
+                b.addEventListener('contextmenu', e => e.preventDefault());
+                b.onclick = e => {
+                    if (didHold) { didHold = false; return; }
+                    if (e.ctrlKey || e.metaKey || e.shiftKey) { toggleFocusMulti(k); return; }
+                    state.focus = [k];
+                    renderStart();
+                };
+                chips.appendChild(b);
+            }
+
+            // Sección de listas (solo visible si hay 2 o más listas)
+            const listsSec = $('lists-section');
+            const listChips = $('list-chips');
+            if (store.lists.length > 1) {
+                listsSec.classList.remove('hidden');
+                listChips.innerHTML = '';
+                store.lists.forEach(lst => {
+                    const count = (BANK_BY_LIST.get(lst.id) || []).length;
+                    const isActive = state.selectedLists.includes(lst.id);
+                    const b = document.createElement('button');
+                    b.disabled = count === 0;
+                    b.className = `chip chip-list px-3 py-1.5 rounded-full bg-white border-2 border-orange-100 font-black text-sm text-gray-600 shadow-sm ${isActive ? 'active' : ''}`;
+                    b.innerHTML = `${lst.name} <span class="opacity-60 text-xs">${count}</span>`;
+                    let holdTimer = null, didHold = false;
+                    const cancelHold = () => { if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; } };
+                    b.addEventListener('pointerdown', e => {
+                        if (e.button && e.button !== 0) return;
+                        didHold = false;
+                        holdTimer = setTimeout(() => { didHold = true; holdTimer = null; toggleListMulti(lst.id); }, 380);
+                    });
+                    b.addEventListener('pointerup', cancelHold);
+                    b.addEventListener('pointerleave', cancelHold);
+                    b.addEventListener('pointercancel', cancelHold);
+                    b.addEventListener('contextmenu', e => e.preventDefault());
+                    b.onclick = e => {
+                        if (didHold) { didHold = false; return; }
+                        if (e.ctrlKey || e.metaKey || e.shiftKey) { toggleListMulti(lst.id); return; }
+                        if (state.selectedLists.length === 1 && state.selectedLists[0] === lst.id) {
+                            state.selectedLists = [];
+                        } else {
+                            state.selectedLists = [lst.id];
+                        }
+                        renderStart();
+                    };
+                    listChips.appendChild(b);
+                });
+            } else {
+                listsSec.classList.add('hidden');
+            }
+
+            const poolSize = getPoolForFocus(state.focus).length;
+            $('fill-card').disabled = poolSize === 0;
+            $('judge-card').disabled = poolSize === 0;
+
+            const nErr = Object.keys(store.errors).filter(w => BY_WORD.has(w)).length;
+            $('review-card').disabled = nErr === 0;
+            $('review-desc').innerText = nErr
+                ? `Tus errores guardados: ${nErr} palabra${nErr > 1 ? 's' : ''}.`
+                : 'Todavía no hay errores guardados.';
+
+            const acc = store.stats.total ? Math.round(100 * store.stats.ok / store.stats.total) : null;
+            const scopeLabel = state.selectedLists.length
+                ? `Selección: ${activeBank.length} de ${ALL.length} palabras`
+                : `Banco: ${ALL.length} palabras`;
+            $('bank-info').innerText = scopeLabel
+                + (acc !== null ? ` · Precisión: ${acc}%` : '')
+                + (store.stats.best ? ` · Mejor racha: ${store.stats.best}` : '');
+        }
+
+        // =====================================================================
+        //  FLUJO DE JUEGO
+        // =====================================================================
+        function selectMode(mode) {
+            state.mode = mode;
+            state.streak = 0; updateStreak();
+            state.usedWords = new Set();
+            state.session = { ok: 0, missed: [] };
+
+            const perTurn = store.settings.wordsPerTurn || WORDS_PER_LEVEL;
+            let pool;
+            if (mode === 'review') {
+                pool = Object.entries(store.errors)
+                    .sort((a, b) => b[1] - a[1])
+                    .map(x => BY_WORD.get(x[0]))
+                    .filter(Boolean);
+                state.levelWords = shuffle(pool).slice(0, perTurn);
+            } else {
+                pool = getPoolForFocus(state.focus);
+                const count = Math.min(perTurn, pool.length);
+                state.levelWords = shuffle([...pool]).slice(0, count);
+            }
+
+            if (!state.levelWords.length) { resetToMenu(); return; }
+
+            [ui.start, ui.end].forEach(e => e.classList.add('hidden'));
+            ui.end.classList.remove('flex');
+            ui.game.classList.remove('hidden'); ui.game.classList.add('flex');
+
+            state.wordIdx = 0;
+            ui.lvlLabel.innerText = mode === 'review' ? 'Repaso' : (mode === 'judge' ? '¿Bien o mal?' : 'Completar');
+
+            applySettings();
+            loadWord();
+        }
+
+        function replayGame() {
+            const hasErr = Object.keys(store.errors).some(w => BY_WORD.has(w));
+            selectMode(state.mode === 'review' && !hasErr ? 'fill' : state.mode);
+        }
+
+        function loadWord() {
+            const A = state.levelWords[state.wordIdx];
+            state.cur = A;
+            state.locked = false;
+            state.resolved = false;
+            clearTimeout(state.autoTimer);
+            clearTimeout(state.revealTimer);
+            ui.wordCard.onclick = null;
+            ui.judgeBox.onclick = null;
+            ui.levelContent.classList.remove('fade-out');
+
+            const total = state.levelWords.length;
+            ui.progress.style.width = `${(state.wordIdx / total) * 100}%`;
+            ui.progText.innerText = `${state.wordIdx + 1}/${total}`;
+            setFeedback('', 'transparent');
+
+            const activeFocus = state.mode === 'review' ? ['mix'] : state.focus;
+            state.activeSlots = getActiveSlots(A, activeFocus);
+            state.answers = Array(state.activeSlots.length).fill(null);
+            state.activeIdx = 0;
+
+            const isJudge = state.mode === 'judge';
+            ui.wordCard.classList.toggle('hidden', isJudge);
+            ui.optionsWrapper.classList.toggle('hidden', isJudge);
+            ui.optionsWrapper.style.visibility = '';
+            ui.blankCounter.classList.toggle('hidden', isJudge || state.activeSlots.length <= 1);
+            ui.judgeBox.classList.toggle('hidden', !isJudge);
+            ui.judgeActions.classList.toggle('hidden', !isJudge);
+            ui.judgeActions.style.visibility = '';
+
+            if (isJudge) {
+                const corrupt = corruptWord(A, state.activeSlots);
+                const showCorrect = !corrupt || Math.random() < 0.5;
+                state.judgeIsCorrect = showCorrect;
+                state.judgeShown = showCorrect ? A.w : corrupt;
+                ui.judgeBox.className = 'bg-white px-7 py-4 rounded-2xl shadow-md border-2 border-blue-100 text-center w-full max-w-md pop-in';
+                ui.judgeWord.className = 'word-case font-black text-gray-700 tracking-wide';
+                ui.judgeWord.textContent = state.judgeShown;
+                setTimeout(() => playCurrentWord(), stepDelay(300));
+                return;
+            }
+
+            ui.wordCard.className = 'bg-white px-5 py-4 sm:px-7 sm:py-5 rounded-2xl shadow-md border-2 border-blue-100 text-center w-full max-w-md min-h-[76px] flex items-center justify-center flex-wrap';
+            ui.wordDisplay.classList.remove('text-gray-900');
+            renderWord();
+            renderOptions();
+            setTimeout(() => playCurrentWord(), stepDelay(300));
+        }
+
+        // --- RENDER PALABRA CON HUECOS ---
+        function renderWord(statusArr = null, revealCorrect = false) {
+            const A = state.cur;
+            const slots = state.activeSlots;
+            ui.wordDisplay.innerHTML = '';
+
+            let cursor = 0;
+            slots.forEach((slot, idx) => {
+                if (slot.start > cursor) {
+                    const span = document.createElement('span');
+                    span.textContent = A.w.slice(cursor, slot.start);
+                    ui.wordDisplay.appendChild(span);
+                }
+
+                const val = revealCorrect ? slot.answer : state.answers[idx];
+                const isFilled = val !== null;
+
+                // En revelación o acierto final, si el hueco era "sin h" (vacío) lo ocultamos para mostrar la palabra real limpia
+                if ((revealCorrect || (statusArr && statusArr.every(Boolean))) && val === '') {
+                    cursor = slot.end;
+                    return;
+                }
+
+                // Si el hueco ya fue respondido correctamente (en curso o en error de otro hueco), integrar la letra sin recuadro
+                const isConfirmedOk = !revealCorrect && isFilled && (
+                    statusArr ? statusArr[idx] === true : val === slot.answer
+                );
+                if (isConfirmedOk) {
+                    if (val !== '') {
+                        const span = document.createElement('span');
+                        span.textContent = val;
+                        ui.wordDisplay.appendChild(span);
+                    }
+                    cursor = slot.end;
+                    return;
+                }
+
+                const pill = document.createElement('span');
+                let cls = 'blank-pill';
+                if (revealCorrect) {
+                    cls += ' blank-reveal pop-in';
+                } else if (statusArr) {
+                    cls += statusArr[idx] === false ? ' blank-bad' : ' blank-pending';
+                } else if (idx === state.activeIdx && !state.locked) {
+                    cls += ' blank-active';
+                } else if (isFilled) {
+                    cls += ' blank-filled pop-in';
+                } else {
+                    cls += ' blank-pending';
+                }
+                pill.className = cls;
+
+                if (isFilled) {
+                    if (val === '') {
+                        pill.innerHTML = '<span class="blank-empty-choice">∅</span>';
+                    } else {
+                        pill.textContent = val;
+                    }
+                } else {
+                    pill.innerHTML = '&nbsp;';
+                }
+
+                ui.wordDisplay.appendChild(pill);
+                cursor = slot.end;
+            });
+
+            if (cursor < A.w.length) {
+                const span = document.createElement('span');
+                span.textContent = A.w.slice(cursor);
+                ui.wordDisplay.appendChild(span);
+            }
+
+            if (slots.length > 1 && !state.resolved) {
+                ui.blankCounter.classList.remove('hidden');
+                const currentNum = Math.min(state.activeIdx + 1, slots.length);
+                ui.blankCounter.textContent = `Hueco ${currentNum} de ${slots.length}`;
+            } else {
+                ui.blankCounter.classList.add('hidden');
+            }
+        }
+
+        // --- RENDER OPCIONES (3 MODOS: all-row, one-row, one-col) ---
+        function renderOptions() {
+            ui.optionsContainer.innerHTML = '';
+            const slots = state.activeSlots;
+            if (!slots.length) return;
+
+            const layout = store.settings.optionsLayout || 'all-row';
+            if (layout === 'one-row' || layout === 'one-col') {
+                if (state.locked || state.resolved) return;
+                const slot = slots[state.activeIdx];
+                if (!slot) return;
+                const opts = slot.options;
+                const isCol = layout === 'one-col';
+                const cols = isCol ? 'grid-cols-1' : (opts.length === 3 ? 'grid-cols-3' : 'grid-cols-2');
+                const compact = isCol && opts.length >= 3;
+                ui.optionsContainer.className = `w-full grid ${cols} gap-2.5`;
+                opts.forEach((opt, i) => {
+                    const btn = document.createElement('button');
+                    const isEmpty = opt === '';
+                    btn.className = `opt-btn ${compact ? 'opt-compact' : ''} rounded-2xl font-black text-gray-700 shadow-md flex items-center justify-center relative pop-in ${isEmpty ? 'opt-none' : ''}`;
+                    btn.style.animationDelay = `${i * 35}ms`;
+                    btn.innerHTML = isEmpty
+                        ? `<span>sin h</span><span class="absolute top-1.5 left-2.5 text-[10px] font-bold text-gray-300">${i + 1}</span>`
+                        : `<span>${opt}</span><span class="absolute top-1.5 left-2.5 text-[10px] font-bold text-gray-300">${i + 1}</span>`;
+                    btn.onclick = () => pickOption(opt, state.activeIdx);
+                    ui.optionsContainer.appendChild(btn);
+                });
+                return;
+            }
+
+            const multi = slots.length > 1;
+            ui.optionsContainer.className = 'w-full flex flex-col gap-2.5';
+
+            slots.forEach((slot, rowIdx) => {
+                const isActive = !state.locked && !state.resolved && rowIdx === state.activeIdx;
+                const isDone = state.answers[rowIdx] !== null && rowIdx !== state.activeIdx;
+                const isPending = !isActive && !isDone;
+
+                const row = document.createElement('div');
+                const opts = slot.options;
+                const cols = opts.length === 3 ? 'grid-cols-3' : 'grid-cols-2';
+
+                let rowStateCls = '';
+                if (state.locked || state.resolved) {
+                    rowStateCls = 'opt-row-pending';
+                } else if (isPending) {
+                    rowStateCls = 'opt-row-pending';
+                } else if (isDone) {
+                    rowStateCls = 'opt-row-done';
+                }
+
+                row.className = `opt-row w-full grid ${cols} gap-2.5 ${rowStateCls}`;
+
+                opts.forEach((opt, i) => {
+                    const btn = document.createElement('button');
+                    const isEmpty = opt === '';
+                    const isChosen = state.answers[rowIdx] === opt;
+                    btn.className = `opt-btn ${multi ? 'opt-compact' : ''} rounded-2xl font-black text-gray-700 shadow-md flex items-center justify-center relative ${isEmpty ? 'opt-none' : ''} ${isChosen ? 'opt-selected' : ''}`;
+                    const keyHint = isActive ? `<span class="absolute top-1.5 left-2.5 text-[10px] font-bold text-gray-300">${i + 1}</span>` : '';
+                    btn.innerHTML = isEmpty
+                        ? `<span>sin h</span>${keyHint}`
+                        : `<span>${opt}</span>${keyHint}`;
+                    btn.onclick = () => pickOption(opt, rowIdx);
+                    row.appendChild(btn);
+                });
+
+                ui.optionsContainer.appendChild(row);
+            });
+        }
+
+        function pickOption(opt, rowIdx = state.activeIdx) {
+            if (state.locked || state.resolved) return;
+            if (state.answers[rowIdx] !== null) return;
+            state.answers[rowIdx] = opt;
+
+            // Si la opción elegida es incorrecta, corta de inmediato y declara incorrecta la palabra
+            if (opt !== state.activeSlots[rowIdx].answer) {
+                checkFill();
+                return;
+            }
+
+            playPopSound();
+
+            // Buscar próximo hueco vacío
+            const nextEmpty = state.answers.indexOf(null);
+            if (nextEmpty === -1) {
+                checkFill();
+            } else {
+                state.activeIdx = nextEmpty;
+                renderWord();
+                renderOptions();
+            }
+        }
+
+        function checkFill() {
+            state.locked = true;
+            state.resolved = true;
+            ui.optionsWrapper.style.visibility = 'hidden';
+            const A = state.cur;
+            const statusArr = state.activeSlots.map((slot, i) => state.answers[i] === null ? null : state.answers[i] === slot.answer);
+            const allOk = statusArr.every(v => v === true);
+
+            store.stats.total++;
+
+            if (allOk) {
+                state.streak++;
+                state.session.ok++;
+                store.stats.ok++;
+                store.stats.best = Math.max(store.stats.best, state.streak);
+                if (store.errors[A.w]) {
+                    store.errors[A.w]--;
+                    if (store.errors[A.w] <= 0) delete store.errors[A.w];
+                }
+                save();
+                updateStreak();
+                playSuccessSound();
+                ui.wordDisplay.innerHTML = '';
+                ui.wordDisplay.textContent = A.w;
+                ui.wordDisplay.classList.add('text-gray-900');
+                ui.blankCounter.classList.add('hidden');
+                ui.wordCard.classList.add('card-ok', 'cursor-pointer');
+                ui.wordCard.onclick = () => nextWordTransition();
+                showCheckBadge(ui.wordCard);
+                setFeedback('', 'transparent');
+                state.autoTimer = setTimeout(() => nextWordTransition(), Math.round((store.settings.okHoldSec || 0.8) * 1000));
+            } else {
+                store.errors[A.w] = (store.errors[A.w] || 0) + 1;
+                save();
+                if (!state.session.missed.includes(A)) state.session.missed.push(A);
+                state.streak = 0;
+                updateStreak();
+                playErrorSound();
+                renderWord(statusArr, false);
+                ui.wordCard.classList.add('shake', 'bg-red-50', 'border-red-400', 'cursor-pointer');
+                ui.wordCard.onclick = () => nextWordTransition();
+                setFeedback('', 'transparent');
+
+                state.revealTimer = setTimeout(() => {
+                    if (!state.resolved) return;
+                    ui.wordCard.classList.remove('shake', 'bg-red-50', 'border-red-400');
+                    ui.wordCard.classList.add('bg-white', 'border-gray-300', 'cursor-pointer');
+                    renderWord(null, true);
+                    setFeedback('Así se escribe', 'gray-500');
+                }, 550);
+
+                state.autoTimer = setTimeout(() => nextWordTransition(), 550 + Math.round((store.settings.errorHoldSec || 2.5) * 1000));
+            }
+        }
+
+        // --- MODO CORRECTO / INCORRECTO ---
+        function answerJudge(userSaysCorrect) {
+            if (state.locked || state.resolved || state.mode !== 'judge') return;
+            state.locked = true;
+            state.resolved = true;
+            ui.judgeActions.style.visibility = 'hidden';
+            const A = state.cur;
+            const ok = (userSaysCorrect === state.judgeIsCorrect);
+            store.stats.total++;
+
+            if (ok) {
+                state.streak++;
+                state.session.ok++;
+                store.stats.ok++;
+                store.stats.best = Math.max(store.stats.best, state.streak);
+                if (store.errors[A.w]) {
+                    store.errors[A.w]--;
+                    if (store.errors[A.w] <= 0) delete store.errors[A.w];
+                }
+                save();
+                updateStreak();
+                playSuccessSound();
+                ui.judgeBox.className = 'bg-white px-7 py-4 rounded-2xl shadow-md border-2 text-center w-full max-w-md card-ok cursor-pointer';
+                ui.judgeBox.onclick = () => nextWordTransition();
+                ui.judgeWord.className = 'word-case font-black text-gray-900 tracking-wide';
+                if (!state.judgeIsCorrect) ui.judgeWord.textContent = A.w;
+                showCheckBadge(ui.judgeBox);
+                setFeedback('', 'transparent');
+                state.autoTimer = setTimeout(() => nextWordTransition(), Math.round((store.settings.okHoldSec || 0.8) * 1000));
+            } else {
+                store.errors[A.w] = (store.errors[A.w] || 0) + 1;
+                save();
+                if (!state.session.missed.includes(A)) state.session.missed.push(A);
+                state.streak = 0;
+                updateStreak();
+                playErrorSound();
+                ui.judgeBox.className = 'bg-red-50 px-7 py-4 rounded-2xl shadow-md border-2 border-red-400 text-center w-full max-w-md shake cursor-pointer';
+                ui.judgeBox.onclick = () => nextWordTransition();
+                ui.judgeWord.className = 'word-case font-black text-red-600 tracking-wide';
+                setFeedback('', 'transparent');
+                state.revealTimer = setTimeout(() => {
+                    if (!state.resolved) return;
+                    ui.judgeWord.textContent = A.w;
+                    ui.judgeBox.className = 'bg-white px-7 py-4 rounded-2xl shadow-md border-2 border-gray-300 text-center w-full max-w-md cursor-pointer';
+                    ui.judgeWord.className = 'word-case font-black text-gray-800 tracking-wide';
+                    setFeedback('Así se escribe', 'gray-500');
+                }, 500);
+                state.autoTimer = setTimeout(() => nextWordTransition(), 500 + Math.round((store.settings.errorHoldSec || 2.5) * 1000));
+            }
+        }
+
+        function setFeedback(txt, color) {
+            ui.feedback.innerText = txt || '·';
+            ui.feedback.className = `text-base sm:text-lg font-bold text-center transition-all duration-300 text-${color}`;
+        }
+
+        function clearCheckBadges() {
+            document.querySelectorAll('.check-badge').forEach(el => el.remove());
+        }
+
+        function showCheckBadge(anchor) {
+            clearCheckBadges();
+            if (!anchor) return;
+            const r = anchor.getBoundingClientRect();
+            const el = document.createElement('div');
+            el.className = 'check-badge';
+            el.innerHTML = '<svg width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M4 10.5L8.2 14.5L16 6" stroke="white" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+            el.style.left = `${r.right - 6}px`;
+            el.style.top = `${Math.max(64, r.top - 4)}px`;
+            document.body.appendChild(el);
+        }
+
+        function nextWordTransition() {
+            if (!state.resolved) return;
+            state.resolved = false;
+            clearTimeout(state.autoTimer);
+            clearTimeout(state.revealTimer);
+            clearCheckBadges();
+            ui.wordCard.onclick = null;
+            ui.judgeBox.onclick = null;
+            ui.levelContent.classList.add('fade-out');
+            setTimeout(() => {
+                state.wordIdx++;
+                if (state.wordIdx >= state.levelWords.length) showEndScreen();
+                else loadWord();
+            }, stepDelay(200));
+        }
+
+        function formatHighlightedWord(A) {
+            let html = '', cur = 0;
+            A.slots.forEach(s => {
+                if (s.start > cur) html += A.w.slice(cur, s.start);
+                html += `<span class="hl-letter">${A.w.slice(s.start, s.end)}</span>`;
+                cur = s.end;
+            });
+            if (cur < A.w.length) html += A.w.slice(cur);
+            return html;
+        }
+
+        function showEndScreen() {
+            store.stats.cycles = (store.stats.cycles || 0) + 1;
+            save(); updateStreak();
+            ui.game.classList.add('hidden'); ui.game.classList.remove('flex');
+            ui.end.classList.remove('hidden'); ui.end.classList.add('flex');
+            $('final-ok').innerText = `${state.session.ok} / ${state.levelWords.length}`;
+
+            const box = $('missed-box'), list = $('missed-list');
+            list.innerHTML = '';
+            box.classList.toggle('hidden', !state.session.missed.length);
+            state.session.missed.forEach(A => {
+                const d = document.createElement('div');
+                d.className = 'border-b border-gray-100 pb-2 flex items-center justify-between';
+                const tags = [...A.groups].map(g => GROUPS[g]?.label || g).join(' · ');
+                d.innerHTML = `<button class="word-case font-black text-lg text-gray-700 hover:text-blue-600 text-left">🔊 ${formatHighlightedWord(A)}</button>
+                               <span class="text-[11px] font-bold text-gray-400">${tags}</span>`;
+                d.querySelector('button').onclick = () => speak(A.w);
+                list.appendChild(d);
+            });
+            const hasErr = Object.keys(store.errors).some(w => BY_WORD.has(w));
+            $('end-review-btn').classList.toggle('hidden', !hasErr);
+        }
+
+        function resetToMenu() {
+            clearTimeout(state.autoTimer);
+            clearTimeout(state.revealTimer);
+            clearCheckBadges();
+            if (window.speechSynthesis) speechSynthesis.cancel();
+            ui.end.classList.add('hidden'); ui.end.classList.remove('flex');
+            ui.game.classList.add('hidden'); ui.game.classList.remove('flex');
+            ui.start.classList.remove('hidden');
+            renderStart();
+        }
+
+        function updateStreak() {
+            ui.streak.innerText = `🔥${store.stats.cycles || 0}`;
+        }
+
+        // =====================================================================
+        //  MODAL "MIS LISTAS"
+        // =====================================================================
+        let draftLists = [];
+        let draftIdx = 0;
+
+        function openWordsModal() {
+            draftLists = store.lists.map(l => ({ id: l.id, name: l.name, text: l.words.join('\n') }));
+            draftIdx = 0;
+            if (state.selectedLists.length === 1) {
+                const found = draftLists.findIndex(l => l.id === state.selectedLists[0]);
+                if (found >= 0) draftIdx = found;
+            }
+            renderModalLists();
+            openModal('words-modal');
+        }
+
+        function syncCurrentDraft() {
+            const cur = draftLists[draftIdx];
+            if (!cur) return;
+            cur.name = $('list-name-input').value.trim() || cur.name;
+            cur.text = $('words-textarea').value;
+        }
+
+        function renderModalLists() {
+            const tabs = $('modal-list-tabs');
+            tabs.innerHTML = '';
+            draftLists.forEach((l, i) => {
+                const btn = document.createElement('button');
+                const active = i === draftIdx;
+                btn.className = `px-3 py-1 rounded-full text-xs font-black border-2 transition-all ${active ? 'bg-orange-400 text-white border-orange-400' : 'bg-orange-50 text-orange-600 border-orange-100 hover:bg-orange-100'}`;
+                btn.textContent = l.name || `Lista ${i + 1}`;
+                btn.onclick = () => {
+                    syncCurrentDraft();
+                    draftIdx = i;
+                    renderModalLists();
+                };
+                tabs.appendChild(btn);
+            });
+
+            const addBtn = document.createElement('button');
+            addBtn.className = 'px-3 py-1 rounded-full text-xs font-black border-2 border-dashed border-blue-300 text-blue-500 hover:bg-blue-50';
+            addBtn.textContent = '+ Nueva';
+            addBtn.onclick = () => {
+                syncCurrentDraft();
+                const num = draftLists.length + 1;
+                draftLists.push({ id: 'list_' + Date.now().toString(36), name: `Lista ${num}`, text: '' });
+                draftIdx = draftLists.length - 1;
+                renderModalLists();
+                $('list-name-input').focus();
+                $('list-name-input').select();
+            };
+            tabs.appendChild(addBtn);
+
+            const cur = draftLists[draftIdx];
+            $('list-name-input').value = cur.name;
+            $('words-textarea').value = cur.text;
+            $('delete-list-btn').classList.toggle('hidden', draftLists.length <= 1);
+            updateWordsPreview();
+        }
+
+        function deleteCurrentDraftList() {
+            if (draftLists.length <= 1) return;
+            const cur = draftLists[draftIdx];
+            if (!confirm(`¿Eliminar la lista "${cur.name}"?`)) return;
+            draftLists.splice(draftIdx, 1);
+            draftIdx = Math.max(0, draftIdx - 1);
+            renderModalLists();
+        }
+
+        function parseWordsInput(txt) {
+            const raw = txt.split(/[\s,;]+/).map(s => s.trim().toLowerCase()).filter(Boolean);
+            const seen = new Set();
+            const valid = [];
+            for (const w of raw) {
+                const A = analyzeWord(w);
+                if (A && !seen.has(A.w)) { seen.add(A.w); valid.push(A.raw || A.w); }
+            }
+            return valid;
+        }
+
+        function updateWordsPreview() {
+            const list = parseWordsInput($('words-textarea').value);
+            $('words-preview-info').innerText = `${list.length} palabras válidas con huecos detectados en esta lista.`;
+        }
+        $('words-textarea').addEventListener('input', () => {
+            if (draftLists[draftIdx]) draftLists[draftIdx].text = $('words-textarea').value;
+            updateWordsPreview();
+        });
+        $('list-name-input').addEventListener('input', () => {
+            if (draftLists[draftIdx]) {
+                draftLists[draftIdx].name = $('list-name-input').value;
+                const tabBtn = $('modal-list-tabs').children[draftIdx];
+                if (tabBtn) tabBtn.textContent = $('list-name-input').value.trim() || `Lista ${draftIdx + 1}`;
+            }
+        });
+
+        function saveCustomWords() {
+            syncCurrentDraft();
+            const finalLists = [];
+            for (let i = 0; i < draftLists.length; i++) {
+                const d = draftLists[i];
+                const words = parseWordsInput(d.text);
+                if (!words.length) continue;
+                finalLists.push({ id: d.id, name: d.name.trim() || `Lista ${i + 1}`, words });
+            }
+            if (!finalLists.length) {
+                alert('Agregá al menos una palabra con dificultad ortográfica en alguna lista.');
+                return;
+            }
+            store.lists = finalLists;
+            save();
+            rebuildBank();
+            state.selectedLists = state.selectedLists.filter(id => BANK_BY_LIST.has(id));
+            state.focus = ['mix'];
+            closeModal('words-modal');
+            renderStart();
+            playSuccessSound();
+        }
+
+        function restoreDefaultWords() {
+            if (!confirm('¿Restaurar la lista "General" inicial?')) return;
+            draftLists = makeDefaultLists().map(l => ({ id: l.id, name: l.name, text: l.words.join('\n') }));
+            draftIdx = 0;
+            renderModalLists();
+        }
+
+        function importTxtFile(e) {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                const existing = $('words-textarea').value.trim();
+                $('words-textarea').value = (existing ? existing + '\n' : '') + reader.result;
+                if (draftLists[draftIdx]) draftLists[draftIdx].text = $('words-textarea').value;
+                updateWordsPreview();
+            };
+            reader.readAsText(file, 'UTF-8');
+            e.target.value = '';
+        }
+
+        // =====================================================================
+        //  AUDIO / VOZ / SFX
+        // =====================================================================
+        function playCurrentWord() {
+            if (!state.cur) return;
+            speak(state.cur.w);
+        }
+
+        let VOICES = [];
+        function loadVoices() {
+            if (!window.speechSynthesis) return;
+            VOICES = speechSynthesis.getVoices().filter(v => /^es/i.test(v.lang));
+            const sel = $('voice-select');
+            sel.innerHTML = '<option value="">Automática (recomendada)</option>';
+            VOICES.forEach(v => {
+                const o = document.createElement('option');
+                o.value = v.name;
+                o.textContent = `${v.name} (${v.lang})`;
+                sel.appendChild(o);
+            });
+            sel.value = store.settings.voice || '';
+            $('voice-warn').innerText = VOICES.length ? '' : 'No se encontraron voces en español en este navegador. Probá con Edge o Chrome.';
+        }
+        function pickVoice() {
+            if (store.settings.voice) {
+                const v = VOICES.find(v => v.name === store.settings.voice);
+                if (v) return v;
+            }
+            for (const p of ['es-ar', 'es-419', 'es-us', 'es-mx', 'es-es']) {
+                const c = VOICES.filter(v => v.lang.replace('_', '-').toLowerCase().startsWith(p));
+                if (c.length) return c.find(v => /natural|online|google/i.test(v.name)) || c[0];
+            }
+            return VOICES[0] || null;
+        }
+        function speak(t, rate) {
+            if (!window.speechSynthesis) return;
+            speechSynthesis.cancel();
+            setTimeout(() => {
+                const u = new SpeechSynthesisUtterance(t);
+                const v = pickVoice();
+                if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'es-AR';
+                u.rate = rate || store.settings.rate;
+                u.onstart = () => ui.audioBtn.classList.add('playing');
+                u.onend = u.onerror = () => ui.audioBtn.classList.remove('playing');
+                ui.audioBtn.classList.add('playing');
+                setTimeout(() => ui.audioBtn.classList.remove('playing'), 3000);
+                speechSynthesis.speak(u);
+            }, 60);
+        }
+        if (window.speechSynthesis) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        function playTone(f, t, d) {
+            if (!store.settings.sfx) return;
+            if (ctx.state === 'suspended') ctx.resume();
+            const o = ctx.createOscillator(); const g = ctx.createGain();
+            o.type = t; o.frequency.value = f;
+            g.gain.setValueAtTime(0.1, ctx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + d);
+            o.connect(g); g.connect(ctx.destination);
+            o.start(); o.stop(ctx.currentTime + d);
+        }
+        function playPopSound() { playTone(600, 'sine', 0.1); }
+        function playSuccessSound() { playTone(400, 'sine', 0.1); setTimeout(() => playTone(600, 'sine', 0.1), 100); setTimeout(() => playTone(800, 'sine', 0.2), 200); }
+        function playErrorSound() { playTone(300, 'sawtooth', 0.2); setTimeout(() => playTone(200, 'sawtooth', 0.3), 150); }
+
+        // =====================================================================
+        //  AJUSTES Y CONTROLES
+        // =====================================================================
+        function openModal(id) { $(id).classList.remove('hidden'); }
+        function closeModal(id) { $(id).classList.add('hidden'); }
+        function changeLetterScale(delta) {
+            const next = Math.round(Math.min(1.5, Math.max(0.7, (store.settings.scale || 1) + delta)) * 100) / 100;
+            store.settings.scale = next; save(); applySettings();
+        }
+        function stepDelay(ms) {
+            return Math.max(80, Math.round(ms / (store.settings.stepSpeed || 1)));
+        }
+        function cycleStepSpeed() {
+            const speeds = [1, 1.5, 2, 3];
+            const cur = store.settings.stepSpeed || 1;
+            store.settings.stepSpeed = speeds[(speeds.indexOf(cur) + 1) % speeds.length];
+            save(); applySettings();
+        }
+        function getCurrentPool() {
+            if (state.mode === 'review') {
+                return Object.entries(store.errors)
+                    .sort((a, b) => b[1] - a[1])
+                    .map(x => BY_WORD.get(x[0]))
+                    .filter(Boolean);
+            }
+            return getPoolForFocus(state.focus);
+        }
+        function cycleRoundSize() {
+            const cur = store.settings.wordsPerTurn || WORDS_PER_LEVEL;
+            const idx = ROUND_SIZES.indexOf(cur);
+            const next = ROUND_SIZES[(idx + 1) % ROUND_SIZES.length];
+            store.settings.wordsPerTurn = next;
+            save();
+            if (!ui.game.classList.contains('hidden') && state.levelWords.length) {
+                const pool = getCurrentPool();
+                const target = Math.min(next, pool.length);
+                if (target > state.levelWords.length) {
+                    const existing = new Set(state.levelWords.map(x => x.w));
+                    const extra = shuffle(pool.filter(x => !existing.has(x.w))).slice(0, target - state.levelWords.length);
+                    state.levelWords.push(...extra);
+                } else if (target < state.levelWords.length && state.wordIdx < target) {
+                    state.levelWords = state.levelWords.slice(0, target);
+                }
+                const total = state.levelWords.length || 1;
+                ui.progress.style.width = `${(state.wordIdx / total) * 100}%`;
+                ui.progText.innerText = `${state.wordIdx + 1}/${total}`;
+            }
+            applySettings();
+        }
+        function toggleButtonsLayout() {
+            if (state.mode === 'judge') {
+                store.settings.stackButtons = !store.settings.stackButtons;
+            } else {
+                const order = ['all-row', 'one-row', 'one-col'];
+                const cur = store.settings.optionsLayout || 'all-row';
+                store.settings.optionsLayout = order[(order.indexOf(cur) + 1) % order.length];
+            }
+            save(); applySettings();
+            if (!ui.game.classList.contains('hidden') && state.mode !== 'judge') renderOptions();
+        }
+        function applySettings() {
+            const sc = store.settings.scale || 1;
+            document.documentElement.style.setProperty('--letter-scale', sc);
+            document.body.classList.toggle('upper', !!store.settings.upper);
+            $('rate-range').value = store.settings.rate; $('rate-val').innerText = `${store.settings.rate.toFixed(2)}×`;
+            $('scale-range').value = sc; $('scale-val').innerText = `${Math.round(sc * 100)}%`;
+            const okHold = store.settings.okHoldSec || 0.8;
+            $('okhold-range').value = okHold; $('okhold-val').innerText = `${okHold.toFixed(1)}s`;
+            const errHold = store.settings.errorHoldSec || 2.5;
+            $('errhold-range').value = errHold; $('errhold-val').innerText = `${errHold}s`;
+            const optLayout = store.settings.optionsLayout || 'all-row';
+            $('options-layout-select').value = optLayout;
+            $('opt-upper').checked = !!store.settings.upper; $('opt-sfx').checked = !!store.settings.sfx;
+
+            const stacked = !!store.settings.stackButtons;
+            const ja = $('judge-actions');
+            if (ja) {
+                ja.classList.toggle('grid-cols-1', stacked);
+                ja.classList.toggle('grid-cols-2', !stacked);
+            }
+            const lbtn = $('layout-toggle-btn');
+            if (lbtn) {
+                if (state.mode === 'judge') {
+                    lbtn.title = 'Cambiar disposición de botones';
+                    lbtn.classList.toggle('bg-blue-500', stacked);
+                    lbtn.classList.toggle('text-white', stacked);
+                    lbtn.classList.toggle('border-blue-500', stacked);
+                    lbtn.classList.toggle('bg-blue-50', !stacked);
+                    lbtn.classList.toggle('text-blue-600', !stacked);
+                    lbtn.classList.toggle('border-blue-100', !stacked);
+                    lbtn.innerHTML = stacked
+                        ? '<svg class="w-4 h-4" viewBox="0 0 16 16" fill="currentColor"><rect x="2" y="3" width="12" height="4" rx="1.2"/><rect x="2" y="9" width="12" height="4" rx="1.2"/></svg>'
+                        : '<svg class="w-4 h-4" viewBox="0 0 16 16" fill="currentColor"><rect x="2" y="3" width="5" height="10" rx="1.2"/><rect x="9" y="3" width="5" height="10" rx="1.2"/></svg>';
+                } else {
+                    const isCustom = optLayout !== 'all-row';
+                    lbtn.title = optLayout === 'all-row'
+                        ? 'Todas las filas a la vez (::)'
+                        : (optLayout === 'one-row' ? 'De a un hueco · lado a lado (||)' : 'De a un hueco · apiladas (=)');
+                    lbtn.classList.toggle('bg-blue-500', isCustom);
+                    lbtn.classList.toggle('text-white', isCustom);
+                    lbtn.classList.toggle('border-blue-500', isCustom);
+                    lbtn.classList.toggle('bg-blue-50', !isCustom);
+                    lbtn.classList.toggle('text-blue-600', !isCustom);
+                    lbtn.classList.toggle('border-blue-100', !isCustom);
+                    if (optLayout === 'all-row') {
+                        lbtn.innerHTML = '<svg class="w-4 h-4" viewBox="0 0 16 16" fill="currentColor"><rect x="2" y="3" width="5" height="4" rx="1.2"/><rect x="9" y="3" width="5" height="4" rx="1.2"/><rect x="2" y="9" width="5" height="4" rx="1.2"/><rect x="9" y="9" width="5" height="4" rx="1.2"/></svg>';
+                    } else if (optLayout === 'one-row') {
+                        lbtn.innerHTML = '<svg class="w-4 h-4" viewBox="0 0 16 16" fill="currentColor"><rect x="2" y="3" width="5" height="10" rx="1.2"/><rect x="9" y="3" width="5" height="10" rx="1.2"/></svg>';
+                    } else {
+                        lbtn.innerHTML = '<svg class="w-4 h-4" viewBox="0 0 16 16" fill="currentColor"><rect x="2" y="3" width="12" height="4" rx="1.2"/><rect x="2" y="9" width="12" height="4" rx="1.2"/></svg>';
+                    }
+                }
+            }
+            const spd = store.settings.stepSpeed || 1;
+            const sbtn = $('speed-toggle-btn');
+            if (sbtn) {
+                sbtn.textContent = `⚡${spd}×`;
+                const fast = spd > 1;
+                sbtn.classList.toggle('bg-blue-500', fast);
+                sbtn.classList.toggle('text-white', fast);
+                sbtn.classList.toggle('border-blue-500', fast);
+                sbtn.classList.toggle('bg-blue-50', !fast);
+                sbtn.classList.toggle('text-blue-600', !fast);
+                sbtn.classList.toggle('border-blue-100', !fast);
+            }
+            const rSize = store.settings.wordsPerTurn || WORDS_PER_LEVEL;
+            const rbtn = $('round-size-btn');
+            if (rbtn) {
+                rbtn.textContent = String(rSize);
+                const customSize = rSize !== WORDS_PER_LEVEL;
+                rbtn.classList.toggle('bg-blue-500', customSize);
+                rbtn.classList.toggle('text-white', customSize);
+                rbtn.classList.toggle('border-blue-500', customSize);
+                rbtn.classList.toggle('bg-blue-50', !customSize);
+                rbtn.classList.toggle('text-blue-600', !customSize);
+                rbtn.classList.toggle('border-blue-100', !customSize);
+            }
+        }
+        $('voice-select').onchange = e => { store.settings.voice = e.target.value; save(); };
+        $('rate-range').oninput = e => { store.settings.rate = parseFloat(e.target.value); save(); applySettings(); };
+        $('scale-range').oninput = e => { store.settings.scale = parseFloat(e.target.value); save(); applySettings(); };
+        $('okhold-range').oninput = e => { store.settings.okHoldSec = parseFloat(e.target.value); save(); applySettings(); };
+        $('errhold-range').oninput = e => { store.settings.errorHoldSec = parseFloat(e.target.value); save(); applySettings(); };
+        $('options-layout-select').onchange = e => { store.settings.optionsLayout = e.target.value; save(); applySettings(); if (!ui.game.classList.contains('hidden') && state.mode !== 'judge') renderOptions(); };
+        $('opt-upper').onchange = e => { store.settings.upper = e.target.checked; save(); applySettings(); };
+        $('opt-sfx').onchange = e => { store.settings.sfx = e.target.checked; save(); };
+
+        function clearProgress() {
+            if (!confirm('¿Borrar estadísticas y errores guardados?')) return;
+            store.errors = {}; store.stats = { ok: 0, total: 0, best: 0, cycles: 0 }; save(); renderStart();
+        }
+
+        // =====================================================================
+        //  TECLADO (ESCRITORIO)
+        // =====================================================================
+        document.addEventListener('keydown', e => {
+            if (ui.game.classList.contains('hidden')) return;
+            if (!$('words-modal').classList.contains('hidden') || !$('settings-modal').classList.contains('hidden') || !$('rules-modal').classList.contains('hidden')) return;
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+            if (state.resolved) {
+                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); nextWordTransition(); }
+                return;
+            }
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); playCurrentWord(); return; }
+
+            if (state.mode === 'judge') {
+                if (e.key === 'ArrowLeft' || e.key === '1' || e.key.toLowerCase() === 'c') { e.preventDefault(); answerJudge(true); }
+                else if (e.key === 'ArrowRight' || e.key === '2' || e.key.toLowerCase() === 'i') { e.preventDefault(); answerJudge(false); }
+                return;
+            }
+
+            const slot = state.activeSlots[state.activeIdx];
+            if (!slot) return;
+            if (e.key === '1' || e.key === '2' || e.key === '3') {
+                const idx = parseInt(e.key, 10) - 1;
+                if (idx < slot.options.length) {
+                    e.preventDefault();
+                    pickOption(slot.options[idx]);
+                }
+            }
+        });
+
+        ui.game.addEventListener('click', e => {
+            if (!state.resolved) return;
+            if (e.target.closest('#options-wrapper, #judge-actions, #audio-btn, .mini-btn')) return;
+            nextWordTransition();
+        });
+
+        applySettings();
+        renderStart();
+    </script>
+</body>
+</html>
