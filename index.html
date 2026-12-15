@@ -660,12 +660,21 @@ proyecto amanecer escenario necesidad
             return A.slots.filter(s => want.has(s.group)).sort((a, b) => a.start - b.start);
         }
 
+        function getWrongOptionsForJudge(slot) {
+            return slot.options.filter(o => {
+                if (o === slot.answer) return false;
+                if (slot.group === 'cs' && slot.answer !== 'sc' && o === 'sc') return false;
+                return true;
+            });
+        }
+
         // Genera una versión mal escrita para el modo Correcto / Incorrecto
         function corruptWord(A, activeSlots) {
-            if (!activeSlots.length) return null;
-            const slot = activeSlots[Math.floor(Math.random() * activeSlots.length)];
-            const wrongOpts = slot.options.filter(o => o !== slot.answer);
-            if (!wrongOpts.length) return null;
+            const candidates = activeSlots
+                .map(slot => ({ slot, wrongOpts: getWrongOptionsForJudge(slot) }))
+                .filter(item => item.wrongOpts.length > 0);
+            if (!candidates.length) return null;
+            const { slot, wrongOpts } = candidates[Math.floor(Math.random() * candidates.length)];
             const wrong = wrongOpts[Math.floor(Math.random() * wrongOpts.length)];
             return A.w.slice(0, slot.start) + wrong + A.w.slice(slot.end);
         }

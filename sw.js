@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = 'ortografia-exacta-v2';
+﻿const CACHE_NAME = 'ortografia-exacta-v3';
 const CORE_ASSETS = [
   './',
   './index.html',
