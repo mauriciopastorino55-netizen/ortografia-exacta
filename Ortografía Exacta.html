@@ -452,6 +452,8 @@ garantizan cruzar cooperativo reembolsa discusión alcanzan inconsistentes estra
 adversario revisiones provocaría rechaza insuficiente revisa observable precedente
 enciclopédica tradicional procesamiento ayer
 proyecto amanecer escenario necesidad
+aparezca desaparezca ejercicio resolución elegido interfaz botón debajo subir
+consecuencia extensión organizativo parezca
 `.trim().split(/\s+/);
 
         const STORE_KEY = 'ortografiaExacta_v1';
@@ -595,8 +597,8 @@ proyecto amanecer escenario necesidad
                     continue;
                 }
 
-                // Z ante a/o/u o final -> s / z
-                if (c === 'z' && (VOWELS_AOU.has(next) || i === w.length - 1)) {
+                // Z ante a/o/u, ante c (zc: parezca/aparezca) o final -> s / z
+                if (c === 'z' && (VOWELS_AOU.has(next) || next === 'c' || i === w.length - 1)) {
                     slots.push({ start: i, end: i + 1, answer: 'z', group: 'sz', options: ['s', 'z'] });
                     i++;
                     continue;
@@ -686,16 +688,21 @@ proyecto amanecer escenario necesidad
             return [{ id: 'general', name: 'General', words: [...DEFAULT_WORDS] }];
         }
 
+        const SEED_VERSION = 2;
+        const SEED_V2_WORDS = ['aparezca', 'desaparezca', 'ejercicio', 'resolución', 'elegido', 'interfaz', 'botón', 'debajo', 'subir', 'consecuencia', 'extensión', 'organizativo', 'parezca'];
+
         function loadStore() {
             const def = {
                 lists: makeDefaultLists(),
                 errors: {},
                 stats: { ok: 0, total: 0, best: 0, cycles: 0 },
-                settings: { voice: '', rate: 0.85, scale: 1, okHoldSec: 0.8, errorHoldSec: 2.5, optionsLayout: 'all-row', upper: false, sfx: true, stackButtons: false, stepSpeed: 1, wordsPerTurn: 15 }
+                settings: { voice: '', rate: 0.85, scale: 1, okHoldSec: 0.8, errorHoldSec: 2.5, optionsLayout: 'all-row', upper: false, sfx: true, stackButtons: false, stepSpeed: 1, wordsPerTurn: 15 },
+                seedVersion: SEED_VERSION
             };
             try {
                 const s = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
                 let lists = def.lists;
+                let migrated = false;
                 if (Array.isArray(s.lists) && s.lists.length) {
                     lists = s.lists
                         .filter(l => l && typeof l.name === 'string' && Array.isArray(l.words))
@@ -704,12 +711,28 @@ proyecto amanecer escenario necesidad
                 } else if (Array.isArray(s.words) && s.words.length) {
                     lists = [{ id: 'general', name: 'General', words: s.words }];
                 }
-                return {
+                if ((s.seedVersion || 1) < SEED_VERSION && lists.length) {
+                    const targetList = lists.find(l => l.id === 'general') || lists[0];
+                    const existing = new Set(targetList.words.map(w => w.toLowerCase()));
+                    for (const w of SEED_V2_WORDS) {
+                        if (!existing.has(w)) {
+                            targetList.words.push(w);
+                            existing.add(w);
+                        }
+                    }
+                    migrated = true;
+                }
+                const out = {
                     lists,
                     errors: s.errors || {},
                     stats: Object.assign(def.stats, s.stats || {}),
-                    settings: Object.assign(def.settings, s.settings || {})
+                    settings: Object.assign(def.settings, s.settings || {}),
+                    seedVersion: SEED_VERSION
                 };
+                if (migrated) {
+                    try { localStorage.setItem(STORE_KEY, JSON.stringify(out)); } catch (e) {}
+                }
+                return out;
             } catch (e) { return def; }
         }
         const store = loadStore();
