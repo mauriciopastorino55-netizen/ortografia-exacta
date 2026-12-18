@@ -454,6 +454,14 @@ enciclopédica tradicional procesamiento ayer
 proyecto amanecer escenario necesidad
 aparezca desaparezca ejercicio resolución elegido interfaz botón debajo subir
 consecuencia extensión organizativo parezca
+clase agente imbatible exige desvariar vicios desplaza exhaustivos laboratorio
+engendra condiciones aceleración velocidad desinteresada subsistencia resquicios
+inserción compulsiva forzado problematiza artesanal intervención ejercitada
+expresión dirigirse exhibir presenta carece linaje urgente conciben virulenta
+cruje voracidad abuso deliberado reivindica transgresión hipocresía censuran
+celebra crudeza prestigio perseverancia asestar sensorial certezas bisagra
+desbarate extenuante descomposición ascenso beligerante descalificación vehemente
+concesión gozan sedante previa
 `.trim().split(/\s+/);
 
         const STORE_KEY = 'ortografiaExacta_v1';
@@ -688,8 +696,20 @@ consecuencia extensión organizativo parezca
             return [{ id: 'general', name: 'General', words: [...DEFAULT_WORDS] }];
         }
 
-        const SEED_VERSION = 2;
+        const SEED_VERSION = 3;
         const SEED_V2_WORDS = ['aparezca', 'desaparezca', 'ejercicio', 'resolución', 'elegido', 'interfaz', 'botón', 'debajo', 'subir', 'consecuencia', 'extensión', 'organizativo', 'parezca'];
+        const SEED_V3_WORDS = [
+            'clase', 'agente', 'imbatible', 'exige', 'desvariar', 'vicios', 'desplaza', 'exhaustivos',
+            'laboratorio', 'engendra', 'condiciones', 'aceleración', 'velocidad', 'desinteresada',
+            'subsistencia', 'resquicios', 'inserción', 'compulsiva', 'forzado', 'problematiza',
+            'artesanal', 'intervención', 'ejercitada', 'expresión', 'dirigirse', 'exhibir',
+            'presenta', 'carece', 'linaje', 'urgente', 'conciben', 'virulenta', 'cruje',
+            'voracidad', 'abuso', 'deliberado', 'reivindica', 'transgresión', 'hipocresía',
+            'censuran', 'celebra', 'crudeza', 'prestigio', 'perseverancia', 'asestar',
+            'sensorial', 'certezas', 'bisagra', 'desbarate', 'extenuante', 'descomposición',
+            'ascenso', 'beligerante', 'descalificación', 'vehemente', 'concesión', 'gozan',
+            'sedante', 'previa'
+        ];
 
         function loadStore() {
             const def = {
@@ -711,10 +731,15 @@ consecuencia extensión organizativo parezca
                 } else if (Array.isArray(s.words) && s.words.length) {
                     lists = [{ id: 'general', name: 'General', words: s.words }];
                 }
-                if ((s.seedVersion || 1) < SEED_VERSION && lists.length) {
+                const prevSeed = s.seedVersion || 1;
+                if (prevSeed < SEED_VERSION && lists.length) {
                     const targetList = lists.find(l => l.id === 'general') || lists[0];
                     const existing = new Set(targetList.words.map(w => w.toLowerCase()));
-                    for (const w of SEED_V2_WORDS) {
+                    const toAdd = [
+                        ...(prevSeed < 2 ? SEED_V2_WORDS : []),
+                        ...(prevSeed < 3 ? SEED_V3_WORDS : [])
+                    ];
+                    for (const w of toAdd) {
                         if (!existing.has(w)) {
                             targetList.words.push(w);
                             existing.add(w);
