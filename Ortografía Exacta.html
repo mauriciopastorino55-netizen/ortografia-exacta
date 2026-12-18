@@ -211,6 +211,119 @@
         .mini-btn:active { transform: scale(0.92); }
         .scroll-thin::-webkit-scrollbar { width: 6px; }
         .scroll-thin::-webkit-scrollbar-thumb { background:#bfdbfe; border-radius: 9999px; }
+
+        /* --- MODO OSCURO --- */
+        body.dark {
+            background-color: #0f172a;
+            background-image: radial-gradient(#1e293b 1px, transparent 1px);
+            color: #f1f5f9;
+        }
+        body.dark #start-screen,
+        body.dark #end-screen {
+            background-color: #0f172a !important;
+        }
+        body.dark .bg-white {
+            background-color: #1e293b !important;
+            color: #f1f5f9;
+        }
+        body.dark .bg-gray-50 { background-color: #0f172a !important; }
+        body.dark .bg-gray-100,
+        body.dark .bg-gray-200 { background-color: #334155 !important; }
+        body.dark .bg-blue-50,
+        body.dark .bg-orange-50,
+        body.dark .bg-green-50,
+        body.dark .bg-purple-50,
+        body.dark .bg-yellow-50,
+        body.dark .bg-cyan-50,
+        body.dark .bg-red-50 { background-color: #1e293b !important; }
+        body.dark .hover\:bg-blue-50:hover,
+        body.dark .hover\:bg-green-50:hover,
+        body.dark .hover\:bg-cyan-50:hover,
+        body.dark .hover\:bg-purple-50:hover,
+        body.dark .hover\:bg-orange-50:hover { background-color: #263348 !important; }
+        body.dark .border-blue-50,
+        body.dark .border-blue-100,
+        body.dark .border-blue-200 { border-color: #334155 !important; }
+        body.dark .border-orange-100,
+        body.dark .border-orange-200 { border-color: #475569 !important; }
+        body.dark .border-green-200 { border-color: #14532d !important; }
+        body.dark .border-cyan-200 { border-color: #164e63 !important; }
+        body.dark .border-purple-200 { border-color: #4c1d95 !important; }
+        body.dark .text-gray-800,
+        body.dark .text-gray-900,
+        body.dark .text-black { color: #f8fafc !important; }
+        body.dark .text-gray-700 { color: #f1f5f9 !important; }
+        body.dark .text-gray-600 { color: #cbd5e1 !important; }
+        body.dark .text-gray-500,
+        body.dark .text-gray-400 { color: #94a3b8 !important; }
+        body.dark .blank-active,
+        body.dark .blank-pending {
+            background-color: #334155;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.35);
+        }
+        body.dark .blank-filled {
+            background-color: #1e293b;
+            border-color: #475569;
+            color: #f1f5f9;
+        }
+        body.dark .blank-filled:hover { background-color: #263348; }
+        body.dark .blank-ok {
+            background-color: #064e3b !important;
+            border-color: #10b981 !important;
+            color: #6ee7b7 !important;
+        }
+        body.dark .blank-bad {
+            background-color: #7f1d1d !important;
+            border-color: #ef4444 !important;
+            color: #fca5a5 !important;
+        }
+        body.dark .blank-reveal {
+            background-color: #334155 !important;
+            border-color: #64748b !important;
+            color: #f8fafc !important;
+        }
+        body.dark .card-ok {
+            background-color: #064e3b !important;
+            border-color: #10b981 !important;
+            box-shadow: 0 10px 25px -8px rgba(16, 185, 129, 0.3) !important;
+        }
+        body.dark .opt-btn {
+            background: #1e293b;
+            border-color: #334155;
+            border-bottom-color: #0f172a;
+            color: #f1f5f9;
+        }
+        body.dark .opt-btn:hover { background-color: #263348; border-color: #475569; }
+        body.dark .opt-btn.opt-none { color: #94a3b8; }
+        body.dark .opt-btn.opt-selected {
+            background-color: #334155;
+            border-color: #64748b;
+            border-bottom-color: #475569;
+            color: #f8fafc;
+        }
+        body.dark select,
+        body.dark input[type="text"],
+        body.dark textarea {
+            background-color: #0f172a !important;
+            color: #f1f5f9 !important;
+            border-color: #334155 !important;
+        }
+        body.dark .chip:not(.active) {
+            background-color: #1e293b !important;
+            color: #cbd5e1 !important;
+            border-color: #334155 !important;
+        }
+        body.dark .mini-btn.bg-blue-50 {
+            background-color: #0f172a !important;
+            color: #60a5fa !important;
+            border-color: #334155 !important;
+        }
+        body.dark .mini-btn.bg-blue-500 {
+            background-color: #3b82f6 !important;
+            color: #ffffff !important;
+            border-color: #2563eb !important;
+        }
+        body.dark .scroll-thin::-webkit-scrollbar-thumb { background: #475569; }
     </style>
 </head>
 
@@ -218,7 +331,10 @@
 
     <!-- ============ INICIO ============ -->
     <div id="start-screen" class="relative flex flex-col items-center w-full max-w-md p-4 h-full z-50 bg-[#f0f9ff] overflow-y-auto scroll-thin">
-        <button onclick="openModal('settings-modal')" title="Configuración" class="mini-btn absolute top-4 right-4 w-10 h-10 rounded-full bg-white shadow-sm border-2 border-blue-100 flex items-center justify-center text-xl hover:bg-blue-50">⚙️</button>
+        <div class="absolute top-4 right-4 flex items-center gap-2">
+            <button id="dark-toggle-btn" onclick="toggleDarkMode()" title="Modo oscuro" class="mini-btn w-10 h-10 rounded-full bg-white shadow-sm border-2 border-blue-100 flex items-center justify-center text-xl hover:bg-blue-50">🌙</button>
+            <button onclick="openModal('settings-modal')" title="Configuración" class="mini-btn w-10 h-10 rounded-full bg-white shadow-sm border-2 border-blue-100 flex items-center justify-center text-xl hover:bg-blue-50">⚙️</button>
+        </div>
         <h1 class="text-4xl font-black text-blue-600 drop-shadow-sm mb-5 mt-4 text-center">Ortografía<br><span class="text-orange-500">Exacta</span></h1>
 
         <div class="w-full mb-4">
@@ -402,6 +518,7 @@
                 <option value="one-col">De a un hueco · apiladas (=)</option>
             </select>
             <div class="space-y-2 mb-5">
+                <label class="flex items-center justify-between font-bold text-gray-600"><span>Modo oscuro</span><input id="opt-dark" type="checkbox" class="w-5 h-5"></label>
                 <label class="flex items-center justify-between font-bold text-gray-600"><span>MAYÚSCULAS</span><input id="opt-upper" type="checkbox" class="w-5 h-5"></label>
                 <label class="flex items-center justify-between font-bold text-gray-600"><span>Efectos de sonido</span><input id="opt-sfx" type="checkbox" class="w-5 h-5"></label>
             </div>
@@ -466,7 +583,7 @@ concesión gozan sedante previa
 
         const STORE_KEY = 'ortografiaExacta_v1';
         const WORDS_PER_LEVEL = 15;
-        const ROUND_SIZES = [15, 20, 25, 30, 40];
+        const ROUND_SIZES = [15, 20, 25, 30, 40, 'all'];
 
         const GROUPS = {
             mix: { label: '⭐ Mixto' },
@@ -716,7 +833,7 @@ concesión gozan sedante previa
                 lists: makeDefaultLists(),
                 errors: {},
                 stats: { ok: 0, total: 0, best: 0, cycles: 0 },
-                settings: { voice: '', rate: 0.85, scale: 1, okHoldSec: 0.8, errorHoldSec: 2.5, optionsLayout: 'all-row', upper: false, sfx: true, stackButtons: false, stepSpeed: 1, wordsPerTurn: 15 },
+                settings: { voice: '', rate: 0.85, scale: 1, okHoldSec: 0.8, errorHoldSec: 2.5, optionsLayout: 'all-row', upper: false, sfx: true, stackButtons: false, stepSpeed: 1, wordsPerTurn: 15, dark: false },
                 seedVersion: SEED_VERSION
             };
             try {
@@ -966,17 +1083,17 @@ concesión gozan sedante previa
             state.usedWords = new Set();
             state.session = { ok: 0, missed: [] };
 
-            const perTurn = store.settings.wordsPerTurn || WORDS_PER_LEVEL;
             let pool;
             if (mode === 'review') {
                 pool = Object.entries(store.errors)
                     .sort((a, b) => b[1] - a[1])
                     .map(x => BY_WORD.get(x[0]))
                     .filter(Boolean);
-                state.levelWords = shuffle(pool).slice(0, perTurn);
+                const count = getTargetRoundCount(pool.length);
+                state.levelWords = shuffle(pool).slice(0, count);
             } else {
                 pool = getPoolForFocus(state.focus);
-                const count = Math.min(perTurn, pool.length);
+                const count = getTargetRoundCount(pool.length);
                 state.levelWords = shuffle([...pool]).slice(0, count);
             }
 
@@ -1648,6 +1765,10 @@ concesión gozan sedante previa
             }
             return getPoolForFocus(state.focus);
         }
+        function getTargetRoundCount(poolLength) {
+            const perTurn = store.settings.wordsPerTurn || WORDS_PER_LEVEL;
+            return perTurn === 'all' ? poolLength : Math.min(perTurn, poolLength);
+        }
         function cycleRoundSize() {
             const cur = store.settings.wordsPerTurn || WORDS_PER_LEVEL;
             const idx = ROUND_SIZES.indexOf(cur);
@@ -1656,7 +1777,7 @@ concesión gozan sedante previa
             save();
             if (!ui.game.classList.contains('hidden') && state.levelWords.length) {
                 const pool = getCurrentPool();
-                const target = Math.min(next, pool.length);
+                const target = getTargetRoundCount(pool.length);
                 if (target > state.levelWords.length) {
                     const existing = new Set(state.levelWords.map(x => x.w));
                     const extra = shuffle(pool.filter(x => !existing.has(x.w))).slice(0, target - state.levelWords.length);
@@ -1668,6 +1789,11 @@ concesión gozan sedante previa
                 ui.progress.style.width = `${(state.wordIdx / total) * 100}%`;
                 ui.progText.innerText = `${state.wordIdx + 1}/${total}`;
             }
+            applySettings();
+        }
+        function toggleDarkMode() {
+            store.settings.dark = !store.settings.dark;
+            save();
             applySettings();
         }
         function toggleButtonsLayout() {
@@ -1685,6 +1811,15 @@ concesión gozan sedante previa
             const sc = store.settings.scale || 1;
             document.documentElement.style.setProperty('--letter-scale', sc);
             document.body.classList.toggle('upper', !!store.settings.upper);
+            const isDark = !!store.settings.dark;
+            document.body.classList.toggle('dark', isDark);
+            const metaTheme = document.querySelector('meta[name="theme-color"]');
+            if (metaTheme) metaTheme.setAttribute('content', isDark ? '#0f172a' : '#3b82f6');
+            const dbtn = $('dark-toggle-btn');
+            if (dbtn) {
+                dbtn.textContent = isDark ? '☀️' : '🌙';
+                dbtn.title = isDark ? 'Modo claro' : 'Modo oscuro';
+            }
             $('rate-range').value = store.settings.rate; $('rate-val').innerText = `${store.settings.rate.toFixed(2)}×`;
             $('scale-range').value = sc; $('scale-val').innerText = `${Math.round(sc * 100)}%`;
             const okHold = store.settings.okHoldSec || 0.8;
@@ -1693,6 +1828,7 @@ concesión gozan sedante previa
             $('errhold-range').value = errHold; $('errhold-val').innerText = `${errHold}s`;
             const optLayout = store.settings.optionsLayout || 'all-row';
             $('options-layout-select').value = optLayout;
+            $('opt-dark').checked = isDark;
             $('opt-upper').checked = !!store.settings.upper; $('opt-sfx').checked = !!store.settings.sfx;
 
             const stacked = !!store.settings.stackButtons;
@@ -1749,7 +1885,11 @@ concesión gozan sedante previa
             const rSize = store.settings.wordsPerTurn || WORDS_PER_LEVEL;
             const rbtn = $('round-size-btn');
             if (rbtn) {
-                rbtn.textContent = String(rSize);
+                const isAll = rSize === 'all';
+                rbtn.textContent = isAll ? 'Todas' : String(rSize);
+                rbtn.classList.toggle('w-auto', isAll);
+                rbtn.classList.toggle('px-2', isAll);
+                rbtn.classList.toggle('w-8', !isAll);
                 const customSize = rSize !== WORDS_PER_LEVEL;
                 rbtn.classList.toggle('bg-blue-500', customSize);
                 rbtn.classList.toggle('text-white', customSize);
@@ -1765,6 +1905,7 @@ concesión gozan sedante previa
         $('okhold-range').oninput = e => { store.settings.okHoldSec = parseFloat(e.target.value); save(); applySettings(); };
         $('errhold-range').oninput = e => { store.settings.errorHoldSec = parseFloat(e.target.value); save(); applySettings(); };
         $('options-layout-select').onchange = e => { store.settings.optionsLayout = e.target.value; save(); applySettings(); if (!ui.game.classList.contains('hidden') && state.mode !== 'judge') renderOptions(); };
+        $('opt-dark').onchange = e => { store.settings.dark = e.target.checked; save(); applySettings(); };
         $('opt-upper').onchange = e => { store.settings.upper = e.target.checked; save(); applySettings(); };
         $('opt-sfx').onchange = e => { store.settings.sfx = e.target.checked; save(); };
 
